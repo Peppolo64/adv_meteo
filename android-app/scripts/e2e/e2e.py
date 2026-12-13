@@ -42,7 +42,8 @@ def main():
     srv = socketserver.TCPServer(('127.0.0.1', 0), Quiet)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = f'http://127.0.0.1:{port}/index.html'
+    # interfaccia a schede (v3): si parte da «Snapshot & App», dove nessun pannello si apre da solo
+    base = f'http://127.0.0.1:{port}/index.html#modulo=snapshot'
 
     state = {'external_online': True, 'external_log': [], 'dialog': 'accept', 'city': 'Palermo'}
     errors = []
@@ -91,6 +92,12 @@ def main():
             page.evaluate("id => { document.getElementById(id).open = true; }", sid)
             page.wait_for_timeout(250)
 
+        def click_in(sid, selector):
+            # mostra la scheda che contiene il pulsante (come farebbe l'utente), clicca e torna agli snapshot
+            page.evaluate("id => SkyUI.show(id)", sid)
+            page.click(selector)
+            page.evaluate("() => SkyUI.showModule('snapshot')")
+
         def status():
             return page.inner_text('#snapshotStatus')
 
@@ -131,7 +138,7 @@ def main():
 
         for sid in ['sectionOpenMeteo', 'sectionCommerciali', 'sectionSoleLuna', 'sectionSimulatore', 'sectionSatellites', 'sectionMeteoblue']:
             open_section(sid)
-        page.click("button[onclick=\"loadSatelliteGroup('stations')\"]")
+        click_in('sectionSatellites', "button[onclick=\"loadSatelliteGroup('stations')\"]")
         page.wait_for_timeout(700)
         page.click('#snapshotBtn')
         page.wait_for_timeout(1500)
@@ -180,7 +187,7 @@ def main():
         check('Sole e Luna calcolato senza rete', len(page.inner_text('#astroData').strip()) > 10)
         sat = page.inner_text('#satelliteStatus')
         check('Satelliti: TLE letti dallo snapshot', 'snapshot' in sat.lower() or 'passagg' in sat.lower(), sat)
-        page.click("button[onclick=\"loadSatelliteGroup('starlink')\"]")
+        click_in('sectionSatellites', "button[onclick=\"loadSatelliteGroup('starlink')\"]")
         page.wait_for_timeout(500)
         check('Satelliti: categoria non salvata -> avviso chiaro', 'non è inclusa nello snapshot' in page.inner_text('#satelliteStatus'), page.inner_text('#satelliteStatus'))
         page.evaluate("document.getElementById('lunarCalendarPanel').open = true")

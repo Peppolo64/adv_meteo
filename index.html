@@ -29,8 +29,9 @@
         }
         window.addEventListener('message', rememberSnapshotIframeLocation);
     </script>
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#000000">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="sg-theme.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -44,10 +45,13 @@
     <script src="tracker.js"></script>
     <script src="weathericons.js"></script>
     <script src="livealt.js"></script>
+    <script src="ui.js"></script>
 
     <style>
         html:not(.native-app) #snapshotModeBanner,
-        html:not(.native-app) #snapshotControls {
+        html:not(.native-app) #snapshotControls,
+        html:not(.native-app) #sgSnapPanelsBox,
+        html.native-app .sg-webonly {
             display: none !important;
         }
 
@@ -62,63 +66,131 @@
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
         }
 
-        html.wear-app body {
-            padding: 0.65rem !important;
-            font-size: 0.875rem;
+        /* ===== SkyGuardian v3 — shell OLED (sidebar, barra contesto, moduli, sotto-schede) ===== */
+        @font-face { font-family: 'SG Mono'; src: url('fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); font-weight: 100 500; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'SG Mono'; src: url('fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); font-weight: 600 900; font-style: normal; font-display: swap; }
+        * { -webkit-tap-highlight-color: transparent; }
+        body { background-color: rgb(var(--sg-slate-950)); overflow-x: hidden; }
+        .font-mono, .sg-mono { font-family: 'SG Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgb(var(--sg-slate-950)); }
+        ::-webkit-scrollbar-thumb { background: rgb(var(--sg-slate-700)); border-radius: 9999px; }
+        .no-scrollbar { scrollbar-width: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .sg-logo { background: linear-gradient(135deg, rgb(var(--sg-accent-500) / 0.18), rgb(var(--sg-accent-700) / 0.18)); border: 1px solid rgb(var(--sg-accent-500) / 0.4); box-shadow: 0 0 18px rgb(var(--sg-accent-500) / 0.15); }
+        .sg-glow { box-shadow: 0 0 16px rgb(var(--sg-accent-500) / 0.25); }
+
+        /* Sidebar (desktop) */
+        .sg-sidebar { display: none; }
+        .sg-navbtn { width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.85rem; border-radius: 0.75rem; border: 1px solid transparent;
+            color: rgb(var(--sg-slate-400)); font-size: 0.875rem; font-weight: 500; transition: background-color 150ms, color 150ms; text-align: left; }
+        .sg-navbtn:hover { color: rgb(var(--sg-slate-100)); background: rgb(var(--sg-slate-800) / 0.8); }
+        .sg-navbtn.is-active { color: rgb(var(--sg-accent-400)); border-color: rgb(var(--sg-accent-500) / 0.35);
+            background: linear-gradient(90deg, rgb(var(--sg-accent-500) / 0.14), rgb(var(--sg-accent-500) / 0.02)); }
+        .sg-count { font-size: 10px; font-family: 'SG Mono', ui-monospace, monospace; padding: 0.1rem 0.4rem; border-radius: 0.35rem; background: rgb(var(--sg-slate-900)); color: rgb(var(--sg-slate-400)); }
+        .sg-count:empty { display: none; }
+        .sg-snapcount { background: rgb(var(--sg-amber-500) / 0.15); color: rgb(var(--sg-amber-300)); border: 1px solid rgb(var(--sg-amber-500) / 0.3); }
+        @media (min-width: 1024px) {
+            .sg-sidebar { display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; width: 16rem; z-index: 30;
+                background: rgb(var(--sg-slate-900)); border-right: 1px solid rgb(var(--sg-slate-800)); }
+            .sg-main { padding-left: 16rem; }
         }
-        html.wear-app .max-w-7xl {
-            width: 100%;
-            margin: 0;
-            gap: 0.7rem;
-        }
-        html.wear-app .max-w-7xl > .grid {
-            display: flex;
-            flex-direction: column;
-            gap: 0.7rem;
-            margin-top: 0;
-        }
-        html.wear-app .max-w-7xl > #sectionCommerciali,
-        html.wear-app #sectionSimulatore,
-        html.wear-app #lunarCalendarPanel,
-        html.wear-app #sectionMeteoblue,
-        html.wear-app #sectionLightPollution,
-        html.wear-app #sectionAltriModelli,
-        html.wear-app #sectionSatellites,
-        html.wear-app #sectionEffemeridi,
-        html.wear-app #sectionStarMap,
-        html.wear-app #sectionAltimetro,
-        html.wear-app #sectionTracking,
-        html.wear-app #sectionLiveStations {
-            display: none !important;
-        }
-        html.wear-app .max-w-7xl > details > summary {
-            padding: 0.75rem !important;
-            gap: 0.5rem;
-        }
-        html.wear-app .max-w-7xl > details > summary h1,
-        html.wear-app .max-w-7xl > .grid > details > summary h2 {
-            font-size: 1rem;
-            line-height: 1.35;
-        }
-        html.wear-app .px-6 {
-            padding-left: 0.75rem !important;
-            padding-right: 0.75rem !important;
-        }
-        html.wear-app .pb-6 {
-            padding-bottom: 0.75rem !important;
-        }
-        html.wear-app #snapshotControls {
-            font-size: 0.75rem;
-            overflow-wrap: anywhere;
-        }
-        html.wear-app #snapshotControls button {
-            max-width: 100%;
-            white-space: normal;
-        }
-        html.wear-app #openMeteoData,
-        html.wear-app #astroData {
-            overflow-wrap: anywhere;
-        }
+
+        /* Indicatore rete (reale: online / offline / snapshot) */
+        .sg-net { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.3rem 0.7rem; border-radius: 0.6rem; font-size: 11px; font-weight: 600;
+            border: 1px solid rgb(var(--sg-emerald-500) / 0.4); background: rgb(var(--sg-emerald-500) / 0.12); color: rgb(var(--sg-emerald-300)); white-space: nowrap; }
+        .sg-netdot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: rgb(var(--sg-emerald-400)); flex-shrink: 0; }
+        html[data-sg-net="offline"] .sg-net { border-color: rgb(var(--sg-red-500) / 0.45); background: rgb(var(--sg-red-500) / 0.12); color: rgb(var(--sg-red-300)); }
+        html[data-sg-net="offline"] .sg-netdot { background: rgb(var(--sg-red-400)); }
+        html[data-sg-net="snapshot"] .sg-net { border-color: rgb(var(--sg-amber-500) / 0.5); background: rgb(var(--sg-amber-500) / 0.14); color: rgb(var(--sg-amber-300)); }
+        html[data-sg-net="snapshot"] .sg-netdot { background: rgb(var(--sg-amber-400)); animation: sgPulse 2.4s ease-in-out infinite; }
+        @keyframes sgPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* Barra superiore (telefono) */
+        .sg-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 1rem;
+            padding-top: max(0.65rem, env(safe-area-inset-top)); background: rgb(var(--sg-slate-900)); border-bottom: 1px solid rgb(var(--sg-slate-800)); }
+        @media (min-width: 1024px) { .sg-topbar { display: none; } }
+
+        /* Barra del contesto osservativo (ex Pannello di Controllo) */
+        .sg-ctx { position: sticky; top: 0; z-index: 35; background: rgb(var(--sg-slate-950) / 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgb(var(--sg-slate-800)); }
+        #detectedCityLabel { font-size: 11px !important; line-height: 1.3; padding: 0.15rem 0.6rem !important; box-shadow: none !important; }
+        #detectedCityLabel:not([data-sg-set]) { display: none; }
+        html.wear-app #detectedCityLabel { display: inline-block; }
+        .sg-ctx:not([open]) { background: rgb(var(--sg-slate-900) / 0.95); }
+        @media (max-width: 1023px) { .sg-ctx[open] { position: relative; } }
+        #controlPanel button, #snapshotControls button { transition: filter 120ms ease, transform 120ms ease, background-color 150ms ease; }
+        #controlPanel button:active:not(:disabled), #snapshotControls button:active:not(:disabled) { filter: brightness(0.8); transform: scale(0.96); }
+
+        /* Moduli e sotto-schede */
+        .sg-main { min-height: 100vh; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+        @media (min-width: 1024px) { .sg-main { padding-bottom: 2.5rem; } }
+        .sg-modhead { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.1rem; }
+        @media (min-width: 900px) { .sg-modhead { flex-direction: row; align-items: center; justify-content: space-between; } }
+        .sg-subtabs { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.25rem; border-radius: 0.85rem; background: rgb(var(--sg-slate-900)); border: 1px solid rgb(var(--sg-slate-800)); max-width: 100%; }
+        .sg-subtabs:empty { display: none; }
+        .sg-tab { padding: 0.4rem 0.8rem; border-radius: 0.6rem; font-size: 0.78rem; color: rgb(var(--sg-slate-400)); white-space: nowrap; transition: background-color 150ms, color 150ms; }
+        .sg-tab:hover { color: rgb(var(--sg-slate-100)); }
+        .sg-tab.is-active { background: rgb(var(--sg-accent-400)); color: rgb(var(--sg-slate-950)); font-weight: 700; box-shadow: 0 0 16px rgb(var(--sg-accent-500) / 0.28); }
+        .sg-tab.is-closed:not(.is-active) { opacity: 0.6; }
+        .sg-tab.is-visited:not(.is-active)::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 6px; vertical-align: middle; border-radius: 9999px; background: rgb(var(--sg-accent-400) / 0.8); }
+        .sg-panel { box-shadow: 0 1px 0 rgb(255 255 255 / 0.02) inset; }
+        html.sg-tabs .sg-module:not(.is-active), html.sg-tabs .sg-pane:not(.is-active) { display: none; }
+        html.sg-tabs #sgContent { margin-top: 0; }
+        html.sg-tabs #sgContent > .sg-module { margin-top: 0; }
+        html.sg-tabs .sg-pane > details > summary { display: none; }
+        html.sg-tabs .sg-pane > details > summary + * { padding-top: 1.25rem; }
+        @media (max-width: 640px) { html.sg-tabs .sg-pane > details > summary + * { padding: 1rem 0.85rem 1rem; } }
+        html.sg-tabs .sg-pane > details:not([open]) { display: none; }
+        html.sg-tabs .sg-pane > details:not([open]) + .sg-closed { display: block; }
+        .sg-closed { padding: 1.5rem; border-radius: 1rem; border: 1px dashed rgb(var(--sg-slate-600)); background: rgb(var(--sg-slate-900)); text-align: center; }
+        html:not(.sg-tabs) .sg-modhead { display: none; }
+        html:not(.sg-tabs) .sg-pane + .sg-pane { margin-top: 1.5rem; }
+
+        /* Barra di navigazione in basso (telefono) */
+        .sg-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: space-around; align-items: stretch;
+            padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom)); background: rgb(var(--sg-slate-900) / 0.96);
+            -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid rgb(var(--sg-slate-800)); }
+        .sg-bnav { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.35rem 0.1rem; border-radius: 0.75rem;
+            font-size: 10.5px; font-weight: 600; color: rgb(var(--sg-slate-400)); position: relative; }
+        .sg-bnav.is-active { color: rgb(var(--sg-accent-400)); background: rgb(var(--sg-accent-500) / 0.1); }
+        .sg-bnav.is-active::before { content: ''; position: absolute; top: -0.3rem; left: 30%; right: 30%; height: 2px; border-radius: 2px; background: rgb(var(--sg-accent-400)); }
+        @media (min-width: 1024px) { .sg-bottomnav { display: none; } }
+        body.sg-fs-lock .sg-bottomnav, body.sg-fs-lock .sg-ctx { display: none; }
+
+        /* Interruttori (pannelli dello snapshot) e editor dei temi */
+        .sg-switch { position: relative; width: 2.25rem; height: 1.25rem; flex-shrink: 0; border-radius: 9999px; background: rgb(var(--sg-slate-600)); transition: background-color 150ms; }
+        .sg-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 1rem; height: 1rem; border-radius: 9999px; background: rgb(var(--sg-slate-100)); transition: transform 150ms; }
+        .sg-switch.is-on { background: rgb(var(--sg-accent-500)); }
+        .sg-switch.is-on::after { transform: translateX(1rem); }
+        .sg-swatch { width: 2.1rem; height: 2.1rem; border-radius: 0.6rem; border: 1px solid rgb(var(--sg-slate-500)); flex-shrink: 0; padding: 0; overflow: hidden; }
+        .sg-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+        .sg-swatch::-webkit-color-swatch { border: none; }
+
+        /* ===== Wear OS: niente moduli né schede, solo i pannelli consentiti uno sotto l'altro ===== */
+        html.wear-app .sg-sidebar, html.wear-app .sg-topbar, html.wear-app .sg-bottomnav,
+        html.wear-app .sg-modhead, html.wear-app .sg-closed, html.wear-app #sgSnapPanelsBox, html.wear-app #sgThemeCard,
+        html.wear-app .sg-net-inline { display: none !important; }
+        html.wear-app body { font-size: 0.875rem; }
+        html.wear-app .sg-main { padding: 0.65rem !important; min-height: 0; }
+        html.wear-app .sg-ctx { position: relative; border: 1px solid rgb(var(--sg-slate-700)); border-radius: 1rem; margin-bottom: 0.7rem; }
+        html.wear-app #sgContent { padding: 0 !important; margin: 0; width: 100%; }
+        html.wear-app #sgContent > * + * { margin-top: 0.7rem !important; }
+        html.wear-app .sg-pane:not([data-pane="sectionOpenMeteo"]):not([data-pane="sectionSoleLuna"]) { display: none !important; }
+        html.wear-app .sg-module[data-module="cielo"], html.wear-app .sg-module[data-module="gps"] { display: none !important; }
+        html.wear-app .sg-module .grid { display: flex; flex-direction: column; gap: 0.7rem; }
+        html.wear-app #sectionCommerciali, html.wear-app #sectionSimulatore, html.wear-app #lunarCalendarPanel,
+        html.wear-app #sectionMeteoblue, html.wear-app #sectionLightPollution, html.wear-app #sectionAltriModelli,
+        html.wear-app #sectionSatellites, html.wear-app #sectionEffemeridi, html.wear-app #sectionStarMap,
+        html.wear-app #sectionAltimetro, html.wear-app #sectionTracking, html.wear-app #sectionLiveStations { display: none !important; }
+        html.wear-app details > summary { padding: 0.75rem !important; gap: 0.5rem; }
+        html.wear-app details > summary h1, html.wear-app details > summary h2 { font-size: 1rem; line-height: 1.35; }
+        html.wear-app .px-6, html.wear-app .px-4 { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+        html.wear-app .pb-6 { padding-bottom: 0.75rem !important; }
+        html.wear-app .sg-card { padding: 0.75rem !important; }
+        html.wear-app #snapshotControls { font-size: 0.75rem; overflow-wrap: anywhere; }
+        html.wear-app #snapshotControls button { max-width: 100%; white-space: normal; }
+        html.wear-app #openMeteoData, html.wear-app #astroData { overflow-wrap: anywhere; }
         /* Radar satelliti: si adatta alla larghezza del pannello (max 420px), sempre quadrato */
         #skyRadarCanvas {
             width: 100%;
@@ -128,7 +200,7 @@
         }
         /* Riga dei passaggi satellite selezionata (tocco/click): resta evidenziata sul radar */
         #satellitePassesList > [data-pinned="1"] {
-            outline: 2px solid #60a5fa;
+            outline: 2px solid rgb(var(--sg-accent-400));
             outline-offset: 1px;
         }
         /* Effemeridi 3D */
@@ -136,7 +208,7 @@
             aspect-ratio: 1 / 1;
             max-height: 78vh;
             touch-action: none;
-            background: radial-gradient(circle at 50% 42%, #1e293b 0%, #0f172a 55%, #020617 100%);
+            background: radial-gradient(circle at 50% 42%, rgb(var(--sg-slate-800)) 0%, rgb(var(--sg-slate-900)) 55%, rgb(var(--sg-slate-950)) 100%);
         }
         #ephViewer.eph-camera { aspect-ratio: 3 / 4; background: #000; }
         #ephCanvas, #ephTimeline { touch-action: none; }
@@ -186,7 +258,7 @@
             z-index: 90;
             margin: 0 !important;
             padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-            background: #020617;
+            background: rgb(var(--sg-slate-950));
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -197,19 +269,11 @@
         .sg-fs #ephViewer, .sg-fs #smViewer { aspect-ratio: auto !important; max-height: none !important; height: 100%; }
         .sg-fs #ephLayerBar, .sg-fs #smLayerBar { overflow-y: auto; }
         .sg-fs #trkMap { height: 100% !important; }
-        /* Feedback visivo al click sui pulsanti del Pannello di Controllo */
-        #controlPanel button {
-            transition: filter 120ms ease, transform 120ms ease, background-color 150ms ease;
-        }
-        #controlPanel button:active:not(:disabled) {
-            filter: brightness(0.8);
-            transform: scale(0.96);
-        }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 p-6 font-sans antialiased" onload="initDashboard()">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased" onload="initDashboard()">
 
-    <div id="snapshotModeBanner" class="hidden sticky top-0 z-40 -mx-6 -mt-6 mb-4 px-6 py-3 bg-amber-900/95 border-b border-amber-600 text-amber-100 text-sm flex flex-wrap items-center justify-between gap-2"></div>
+    <div id="snapshotModeBanner" class="hidden sticky top-0 z-[45] px-4 sm:px-6 py-2.5 bg-amber-950/95 backdrop-blur border-b border-amber-500/60 text-amber-100 text-sm flex flex-wrap items-center justify-between gap-2"></div>
 
     <div id="mapModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex justify-center items-center p-4">
         <div class="bg-slate-800 rounded-lg shadow-2xl border border-slate-700 w-full max-w-4xl flex flex-col overflow-hidden">
@@ -221,29 +285,66 @@
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto space-y-8">
+    <aside id="sgSidebar" class="sg-sidebar">
+        <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
+            <div class="sg-logo w-9 h-9 rounded-xl flex items-center justify-center text-cyan-300"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" stroke-opacity="0.4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-4.5-4.5L12 12l-3 3"/></svg></div>
+            <div>
+                <div class="font-bold tracking-tight text-white text-base leading-none">SkyGuardian</div>
+                <div class="sg-version text-[10px] font-mono text-slate-500 mt-1"></div>
+            </div>
+        </div>
+        <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+            <div class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">Moduli</div>
+                <button type="button" class="sg-navbtn" data-sg-nav="meteo"><span class="text-lg">🌦️</span><span>Meteo</span><span class="ml-auto sg-count">5</span></button>
+                <button type="button" class="sg-navbtn" data-sg-nav="soleluna"><span class="text-lg">☀️</span><span>Sole &amp; Luna</span><span class="ml-auto sg-count">3</span></button>
+                <button type="button" class="sg-navbtn" data-sg-nav="cielo"><span class="text-lg">🔭</span><span>Cielo &amp; Satelliti</span><span class="ml-auto sg-count">4</span></button>
+                <button type="button" class="sg-navbtn" data-sg-nav="gps"><span class="text-lg">🛰️</span><span>Altimetro &amp; GPS</span><span class="ml-auto sg-count">2</span></button>
+                <button type="button" class="sg-navbtn" data-sg-nav="snapshot"><span class="text-lg">📦</span><span>Snapshot &amp; App</span><span class="ml-auto sg-count sg-snapcount"></span></button>
+        </nav>
+        <div class="p-3.5 border-t border-slate-800">
+            <button type="button" class="sg-net w-full" onclick="SkyUI.showModule('snapshot')" title="Stato della rete: tocca per gli snapshot"><span class="sg-netdot"></span><span class="sg-netlabel">—</span></button>
+        </div>
+    </aside>
 
-        <details id="controlPanel" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group" open>
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h1 class="text-2xl font-bold text-white mb-0">Pannello di Controllo</h1>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
+    <div class="sg-main">
+    <header class="sg-topbar">
+        <div class="flex items-center gap-2.5">
+            <div class="sg-logo w-8 h-8 rounded-lg flex items-center justify-center text-cyan-300"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" stroke-opacity="0.4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-4.5-4.5L12 12l-3 3"/></svg></div>
+            <div class="leading-tight">
+                <div class="font-bold text-white text-sm tracking-tight">SkyGuardian</div>
+                <div class="sg-version text-[10px] font-mono text-slate-500"></div>
+            </div>
+        </div>
+        <button type="button" class="sg-net" onclick="SkyUI.showModule('snapshot')" title="Stato della rete: tocca per gli snapshot"><span class="sg-netdot"></span><span class="sg-netlabel">—</span></button>
+    </header>
+
+        <details id="controlPanel" class="sg-ctx group" open>
+            <summary class="sg-ctx-summary list-none cursor-pointer select-none [&::-webkit-details-marker]:hidden px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 text-xs">
+                    <span class="sg-netdot w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                    <h1 class="hidden group-open:block text-[11px] font-semibold uppercase tracking-wider text-slate-400 whitespace-nowrap">Contesto osservativo</h1>
+                    <span class="hidden group-open:inline-flex min-w-0"><span id="detectedCityLabel" class="text-sm px-3 py-1 bg-slate-700 text-slate-300 rounded-full border border-slate-600 shadow-inner">
+                        Inizializzazione in corso...
+                    </span></span>
+                    <span class="group-open:hidden flex items-center gap-1.5 min-w-0 overflow-hidden whitespace-nowrap">
+                        <strong id="sgCtxPlace" class="text-white truncate">—</strong>
+                        <span class="text-slate-600">·</span>
+                        <span id="sgCtxCoords" class="font-mono text-slate-400 truncate"></span>
+                        <span class="text-slate-600 hidden sm:inline">·</span>
+                        <span id="sgCtxDate" class="font-mono text-cyan-300 hidden sm:inline"></span>
+                    </span>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-300 flex items-center gap-1.5">
+                    <span class="group-open:hidden">Parametri</span><span class="hidden group-open:inline">Nascondi</span>
+                    <svg class="w-3.5 h-3.5 text-cyan-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                 </span>
             </summary>
 
-            <div class="px-6 pb-6 space-y-4">
-
-            <div class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300">Data</label>
-                        <input type="date" id="dateInput" class="mt-1 w-full p-2 bg-slate-700 border border-slate-600 text-white rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300">Località Predefinite</label>
-                        <select id="presetSelect" class="mt-1 w-full p-2 bg-slate-700 border border-slate-600 text-white rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" onchange="loadPreset()">
+            <div class="px-4 sm:px-6 pb-4 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+                    <div class="xl:col-span-2">
+                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Località predefinite</label>
+                        <select id="presetSelect" class="sg-field mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 focus:outline-none" onchange="loadPreset()">
                             <option value="38.1157,13.3615">Palermo</option>
                             <option value="37.882734, 13.377292">Ficuzza (Paese)</option>
                             <option value="37.855219, 13.395388">Rocca Busambra</option>
@@ -257,679 +358,854 @@
                             <option value="37.762688, 15.021520">Pizzo Deneri</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300">Ricerca Località</label>
-                        <div class="flex mt-1 shadow-sm relative">
+                    <div class="xl:col-span-3">
+                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ricerca località</label>
+                        <div class="flex mt-1 relative">
                             <input type="text" id="searchInput" placeholder="Es. Etna, Catania, Cefalù..."
-                                class="w-full p-2 bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded-l focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                class="sg-field w-full px-3 py-2 rounded-l-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 focus:outline-none"
                                 onkeypress="if(event.key === 'Enter') geocodeLocation()"
                                 oninput="handleSearchSuggestions()" autocomplete="off">
-                            <button onclick="geocodeLocation()" class="bg-blue-600 text-white px-4 rounded-r hover:bg-blue-500 transition border border-blue-600" title="Cerca e Aggiorna">🔍</button>
+                            <button onclick="geocodeLocation()" class="px-3 rounded-r-xl bg-slate-800 border border-l-0 border-slate-700 text-cyan-300 hover:bg-slate-700 transition" title="Cerca e Aggiorna">🔍</button>
 
-                            <ul id="suggestionsBox" class="absolute top-full left-0 w-full mt-1 bg-slate-700 border border-slate-600 rounded shadow-2xl z-50 hidden max-h-60 overflow-y-auto text-sm text-left">
+                            <ul id="suggestionsBox" class="absolute top-full left-0 w-full mt-1 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl z-50 hidden max-h-60 overflow-y-auto text-sm text-left">
                             </ul>
                         </div>
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300">Latitudine</label>
-                        <input type="text" id="latInput" oninput="handleCoordPaste(event)" placeholder="Es. 38.1157" class="mt-1 w-full p-2 bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <div class="grid grid-cols-2 gap-2 xl:col-span-3">
+                        <div>
+                            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Latitudine</label>
+                            <input type="text" id="latInput" oninput="handleCoordPaste(event)" placeholder="Es. 38.1157" class="sg-field mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 focus:outline-none font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Longitudine</label>
+                            <input type="text" id="lonInput" placeholder="Es. 13.3615" class="sg-field mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 focus:outline-none font-mono">
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300">Longitudine</label>
-                        <input type="text" id="lonInput" placeholder="Es. 13.3615" class="mt-1 w-full p-2 bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <button onclick="openMapModal()" class="w-full bg-slate-600 text-white font-semibold p-2 rounded hover:bg-slate-500 transition shadow border border-slate-500 flex items-center justify-center gap-2">
-                            🗺️ Mappa
+                    <div class="flex gap-2 items-end xl:col-span-4">
+                        <div class="flex-1 min-w-0">
+                            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Data</label>
+                            <input type="date" id="dateInput" class="sg-field mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 focus:outline-none font-mono">
+                        </div>
+                        <button onclick="openMapModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition flex items-center gap-1" title="Scegli il punto sulla mappa">
+                            🗺️ <span class="sm:hidden xl:hidden 2xl:inline">Mappa</span>
                         </button>
-                    </div>
-                    <div>
-                        <button onclick="updateDashboard()" class="w-full bg-blue-600 text-white font-semibold p-2 rounded hover:bg-blue-500 transition shadow-lg">
+                        <button id="sgUpdateBtn" onclick="updateDashboard()" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-sm sg-glow transition">
                             Aggiorna
                         </button>
                     </div>
                 </div>
-
-                <div id="snapshotControls" class="pt-4 border-t border-slate-700 space-y-3">
-                    <div class="flex flex-col md:flex-row md:items-center gap-3">
-                        <button id="snapshotBtn" onclick="takeSnapshot()" class="bg-amber-600 text-white font-semibold px-4 py-2 rounded hover:bg-amber-500 transition shadow-lg disabled:opacity-60">
-                            📸 Cattura Snapshot Offline di 48h
-                        </button>
-                        <span id="connectionBadge" class="text-xs px-2 py-1 rounded-full border border-slate-600 text-slate-300 w-fit">● --</span>
-                        <div id="snapshotStatus" class="text-xs text-slate-400 md:flex-1">Salva i dati dei pannelli aperti per 48 ore (massimo 5 snapshot). Le pagine iframe vengono archiviate in modo parziale e indipendente per snapshot; alcune risorse potrebbero mancare.</div>
-                    </div>
-                    <div id="snapshotOfflineHint" class="hidden text-xs text-amber-300">📴 Sei offline: tocca «Consulta lo snapshot offline» per aprire i dati salvati.</div>
-                    <div id="snapshotList" class="space-y-2"></div>
-                    <div class="flex flex-col md:flex-row md:items-center gap-2 pt-3 border-t border-slate-700/60">
-                        <button id="wipeBtn" onclick="wipeAllAppData()" class="w-fit text-xs px-3 py-1.5 rounded border border-red-700 text-red-300 hover:bg-red-900/40 transition">
-                            🧹 Cancella tutti i dati dell'app
-                        </button>
-                        <span class="text-[11px] text-slate-500">Snapshot, tile, archivio locale e cookie dell'app. I dati dei siti incorporati si eliminano da Impostazioni › App › SkyGuardian › Archiviazione › Cancella dati.</span>
-                    </div>
-                </div>
-            </div>
-            <div id="appVersion" class="px-6 pb-3 -mt-2 text-[10px] text-slate-500 text-right"></div>
-        </details>
-
-        <!--<div class="h-8"></div>-->
-        <details id="sectionCommerciali" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group" ontoggle="handleSectionToggle('sectionCommerciali')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🌍 Siti commerciali</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-
-            <div class="px-6 pb-6 space-y-4">
-
-                <div class="mt-2 md:mt-0 flex justify-end mb-2">
-                    <span id="detectedCityLabel" class="text-sm px-3 py-1 bg-slate-700 text-slate-300 rounded-full border border-slate-600 shadow-inner">
-                        Inizializzazione in corso...
-                    </span>
-                </div>
-                <p class="text-xs text-slate-400 mb-4">Nota: La data non ha effetto su questi iframe, mostrano la previsione corrente del sito remoto.</p>
-                <p class="text-xs text-slate-400 mb-4">Rilevamento automatico comuni limitrofi (OpenStreetMap).</p>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">3BMeteo</h3>
-                        <a id="link3b" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="treBMeteoIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
-                    </div>
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">IlMeteo</h3>
-                        <a id="linkIlMeteo" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="ilMeteoIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
-                    </div>
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">MeteoAM</h3>
-                        <a id="linkMeteoAm" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="meteoAmIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
-                    </div>
-                </div>
             </div>
         </details>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 items-start gap-6 mt-8">
-            <details id="sectionOpenMeteo" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group" ontoggle="handleSectionToggle('sectionOpenMeteo')">
-                <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                    <h2 class="text-xl font-bold text-white mb-0">🌐 Bollettino Open-Meteo</h2>
-                    <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                        </svg>
-                    </span>
-                </summary>
-                <div class="px-6 pb-6">
-                    <p class="text-xs text-slate-400 mb-4 mt-3">Calcolato per le coordinate fornite.</p>
-                    <div id="openMeteoData" class="text-sm space-y-2 text-slate-300">
-                        <p class="text-slate-500 italic">In attesa di dati...</p>
-                    </div>
+    <main id="sgContent" class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-8">
+
+        <section class="sg-module" data-module="meteo" data-title="Meteo">
+            <div class="sg-modhead">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Previsioni &amp; modelli meteo</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Bollettino Open-Meteo, siti commerciali, modelli sinottici e osservazioni in tempo reale</p>
                 </div>
-            </details>
-
-            <details id="sectionSoleLuna" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group" ontoggle="handleSectionToggle('sectionSoleLuna')">
-                <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                    <h2 class="text-xl font-bold text-white mb-0">☀️ Sole e Luna</h2>
-                    <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                        </svg>
-                    </span>
-                </summary>
-                <div class="px-6 pb-6">
-                    <p class="text-xs text-slate-400 mb-4 mt-3">Calcolato per le coordinate fornite.</p>
-                    <div id="astroData" class="text-sm space-y-2 text-slate-300">
-                        <p class="text-slate-500 italic">In attesa di dati...</p>
-                    </div>
-                </div>
-            </details>
-        </div>
-
-        <!-- INIZIO SIMULATORE MAPPA SOLARE/LUNARE -->
-        <details id="sectionSimulatore" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSimulatoreToggle()">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🧭 Mappa Solare e Lunare</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-
-            <div class="px-6 pb-6 space-y-4">
-                <!-- Riquadro Dati Modificato -->
-                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700 flex flex-col xl:flex-row justify-between items-center gap-4 text-sm">
-
-                    <!-- Lato Sinistro: Astro, Alba, Tramonto -->
-                    <div class="flex items-center gap-4 w-full xl:w-auto justify-between xl:justify-start">
-                        <div class="text-slate-300">
-                            <div class="text-xs text-slate-500 uppercase tracking-wider">Astro</div>
-                            <select id="simAstroSelect" onchange="updateSimulatore()" class="bg-slate-700 border border-slate-600 text-white rounded p-1 outline-none">
-                                <option value="sun">☀️ Sole</option>
-                                <option value="moon">🌙 Luna</option>
-                            </select>
-                        </div>
-                        <div class="border-l border-slate-600 pl-4 text-center">
-                            <div class="text-xs text-slate-500 uppercase tracking-wider">Sorge</div>
-                            <div id="simRise" class="font-bold text-amber-400">--:--</div>
-                            <div id="simRiseAz" class="text-[10px] text-slate-400 mt-0.5">Azimut: --°</div>
-                        </div>
-                        <div class="border-l border-slate-600 pl-4 text-center">
-                            <div class="text-xs text-slate-500 uppercase tracking-wider">Tramonta</div>
-                            <div id="simSet" class="font-bold text-orange-400">--:--</div>
-                            <div id="simSetAz" class="text-[10px] text-slate-400 mt-0.5">Azimut: --°</div>
-                        </div>
-                    </div>
-
-                    <!-- Lato Destro: Coordinate, Data/Ora, Posizione -->
-                    <div class="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto justify-end">
-                        <div class="text-center sm:text-right border-b sm:border-b-0 sm:border-r border-slate-600 pb-2 sm:pb-0 sm:pr-4">
-                            <div class="font-bold text-slate-300 text-xs">📍 Posizione</div>
-                            <div id="simCoords" class="text-xs text-slate-400 font-mono mt-1">--.----, --.----</div>
-                            <div id="simAlt" class="text-xs text-slate-500 mt-0.5">Alt: calcolo...</div>
-                        </div>
-
-                        <div class="text-center sm:text-right bg-slate-800 p-2 rounded border border-slate-600 min-w-[200px]">
-                            <div id="simDateTime" class="font-bold text-white mb-1">--/--/---- --:--</div>
-                            <div id="simPosData" class="text-xs text-blue-300">Azimut: --° | Elev: --°</div>
-                            <div id="simShadowData" class="text-xs text-slate-400 mt-1">Ombra: --</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Mappa Leaflet dedicata -->
-                <div class="relative h-[500px] rounded-lg overflow-hidden border border-slate-600 shadow-inner z-0">
-                    <div id="simulatoreMap" class="w-full h-full "></div>
-                    <!-- Selettore Layer -->
-                    <div class="absolute top-2 right-2 z-[1000] bg-slate-800/90 backdrop-blur rounded p-1 border border-slate-600 shadow-lg flex gap-1">
-                        <button onclick="setSimLayer('osm')" id="btnSimOsm" class="px-3 py-1 text-xs font-bold rounded bg-blue-600 text-white">Mappa</button>
-                        <button onclick="setSimLayer('sat')" id="btnSimSat" class="px-3 py-1 text-xs font-bold rounded text-slate-300 hover:bg-slate-700">Satellite</button>
-                    </div>
-                </div>
-
-                <!-- Sliders con etichette -->
-                <div class="space-y-6 mt-4 bg-slate-700/30 p-4 rounded-lg border border-slate-600/50">
-                    <!-- Slider Annuale -->
-                    <div>
-                        <div class="flex items-center gap-4 mb-1">
-                            <label class="w-16 text-xs font-bold text-slate-400 uppercase tracking-wider">Giorno</label>
-                            <input type="range" id="simDaySlider" min="1" max="365" value="1" class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-blue-500" oninput="updateSimulatore()">
-                        </div>
-                        <!-- Indicatori Annuali (ogni 2 mesi) -->
-                        <div class="flex justify-between text-[10px] text-slate-500 ml-20 px-1 font-mono uppercase tracking-widest">
-                            <span>Gen</span><span></span><span>Mar</span><span></span><span>Mag</span><span></span><span>Lug</span><span></span><span>Set</span><span></span><span>Nov</span><span></span><span>Gen</span>
-                        </div>
-                    </div>
-
-                    <!-- Slider Orario -->
-                    <div>
-                        <div class="flex items-center gap-4 mb-1">
-                            <label class="w-16 text-xs font-bold text-slate-400 uppercase tracking-wider">Ora</label>
-                            <input type="range" id="simTimeSlider" min="0" max="1440" step="5" value="720" class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-amber-500" oninput="updateSimulatore()">
-                        </div>
-                        <!-- Indicatori Orari -->
-                        <div class="flex justify-between text-[10px] text-slate-500 ml-20 px-1 font-mono">
-                            <span>0</span><span></span><span></span><span>3</span><span></span><span></span><span>6</span><span></span><span></span><span>9</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span></span><span>24</span>
-                        </div>
-                    </div>
+                <div class="sg-subtabs no-scrollbar" role="tablist">
+                    <button type="button" class="sg-tab" data-sg-tab="sectionOpenMeteo">Open-Meteo</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionCommerciali">Siti commerciali</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionMeteoblue">MeteoBlue</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionAltriModelli">Modelli &amp; satelliti</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionLiveStations">Tempo reale</button>
                 </div>
             </div>
-        </details>
-        <!-- FINE SIMULATORE MAPPA SOLARE/LUNARE -->
-
-        <details id="lunarCalendarPanel" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSectionToggle('lunarCalendarPanel')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🌙 Calendario lunare</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-6 pb-6 space-y-4">
-                <p class="text-xs text-slate-400">Fasi lunari calcolate per le coordinate correnti (approssimazione giornaliera al mezzogiorno locale).</p>
-
-                <div class="flex justify-between items-center">
-                    <button onclick="shiftLunarMonth(-1)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">&larr; Mese prec.</button>
-                    <h3 id="lunarCalendarLabel" class="text-lg font-bold text-white">--</h3>
-                    <button onclick="shiftLunarMonth(1)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">Mese succ. &rarr;</button>
-                </div>
-
-                <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-400 font-semibold mt-3">
-                    <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
-                </div>
-                <div id="lunarCalendarGrid" class="grid grid-cols-7 gap-1"></div>
-
-                <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
-                    <h4 class="font-bold text-slate-200 mb-2 text-sm flex items-center gap-1">🌓 Fasi principali del mese</h4>
-                    <ul id="lunarPhasesList" class="text-sm text-slate-300 space-y-1"></ul>
-                </div>
-
-                <div class="mt-2 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
-                    <h4 class="font-bold text-slate-200 mb-2 text-sm flex items-center gap-1">📆 Dettaglio giorno selezionato</h4>
-                    <div id="lunarDayDetail" class="text-sm text-slate-300 space-y-1">
-                        <p class="text-slate-500 italic">Clicca un giorno nel calendario sopra.</p>
-                    </div>
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionMeteoblue" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSectionToggle('sectionMeteoblue')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🔷 Suite MeteoBlue</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-
-            <div class="px-6 pb-6">
-                <p class="text-xs text-slate-400 mb-4">Nota: La data non ha effetto su questi iframe, mostrano la previsione corrente del sito remoto.</p>
-                <p class="text-xs text-slate-400 mb-4">Calcolato per le coordinate fornite.</p>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Meteogramma</h3>
-                        <a id="linkMeteogram" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe id="meteoblueMeteogramIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow bg-white"></iframe>
-                    </div>
-
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Astronomia</h3>
-                        <a id="linkSeeing" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe id="meteoblueSeeingIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow bg-white"></iframe>
-                    </div>
-
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col col-span-1 md:col-span-2">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Mappa</h3>
-                        <a id="linkMap" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe id="meteoblueMapIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow"></iframe>
-                    </div>
-
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionLightPollution" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSectionToggle('sectionLightPollution')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🔭 Inquinamento luminoso</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-6 pb-6">
-                <p class="text-xs text-slate-400 mb-4">Mappa VIIRS/Bortle centrata sulle coordinate scelte, utile per valutare la qualità del cielo notturno.</p>
-                <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[650px] flex flex-col">
-                    <a id="linkLightPollution" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                    <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="lightPollutionIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionAltriModelli" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8 mb-12" ontoggle="handleSectionToggle('sectionAltriModelli')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🛰️ Altri modelli e satelliti</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-
-            <div class="px-6 pb-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[800px] flex flex-col col-span-1 md:col-span-2">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Windy</h3>
-                        <a id="linkWindy" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="windyIframe" width="100%" height="100%" frameborder="0" src="" class="rounded flex-grow"></iframe>
-                    </div>
-
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[650px] overflow-hidden col-span-1 md:col-span-2 flex flex-col items-center">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Satellite Italia</h3>
-                        <a href="https://it.sat24.com/it/it" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">https://it.sat24.com/it/it</a>
-                        <iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="https://widgets.meteox.com/it-IT/widgets/radar/country/it/satellite" style="width:100%!important;max-width:600px!important;max-height:600px!important;height:100%!important;padding:0px;border:none!important;box-sizing:border-box!important;" scrolling="no" frameborder="0"></iframe>
-                    </div>
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionSatellites" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSectionToggle('sectionSatellites')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">📡 Passaggi satelliti</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-6 pb-6 space-y-4">
-                <p class="text-xs text-slate-400">Calcolo orbitale SGP4 locale (nessun server esterno). Prossimi passaggi nelle 48 ore dalla data/ora corrente.</p>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="loadSatelliteGroup('stations')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🛰️ ISS/Stazioni</button>
-                    <button onclick="loadSatelliteGroup('amateur')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">📻 Radioamatoriali</button>
-                    <button onclick="loadSatelliteGroup('starlink')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🌐 Starlink</button>
-                    <button onclick="loadSatelliteGroup('gps-ops')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">📡 GPS/GNSS</button>
-                    <button onclick="loadSatelliteGroup('oneweb')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🛰️ OneWeb</button>
-                    <button onclick="loadSatelliteGroup('iridium-NEXT')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">✨ Iridium NEXT</button>
-                    <button onclick="loadSatelliteGroup('planet')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🌍 Planet</button>
-                </div>
-                <div id="satelliteStatus" class="text-sm text-slate-400 italic">Apri questa sezione e scegli una categoria per calcolare i passaggi.</div>
-                <div class="flex flex-wrap gap-3 text-[11px] mb-2 p-2 bg-slate-900/40 rounded-lg border border-slate-700">
-                    <span class="text-slate-400 font-semibold">Legenda luminosità:</span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-400"></span><span class="text-red-400">mag &lt;0 Estremo</span></span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span><span class="text-orange-400">0-2 Molto brillante</span></span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span><span class="text-yellow-400">2-4 Brillante</span></span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span class="text-slate-300">4-6 Debole</span></span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span><span class="text-slate-500">&gt;6 Trascurabile</span></span>
-                </div>
-                <div id="satellitePassesList" class="text-sm space-y-2 text-slate-300"></div>
-                <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
-                    <h4 class="font-bold text-slate-200 mb-2 text-sm">🎯 Radar</h4>
-                    <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
-                        <div class="flex justify-between items-center mb-2">
-                            <h4 class="font-bold text-slate-200 text-sm">🕐 Finestra di osservazione</h4>
-                            <span id="windowTimeLabel" class="text-sm font-mono text-amber-300">--</span>
-                        </div>
-                        <input type="range" id="timeWindowSlider" min="0" max="2880" step="5" value="0"
-                            class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-blue-500"
-                            oninput="onTimeWindowChange()">
-                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-                            <span>Ora</span><span>+24h</span><span>+48h</span>
-                        </div>
-                        <div class="flex items-center gap-3 mt-3">
-                            <label class="text-[11px] text-slate-400">Durata posa/sessione:</label>
-                            <select id="windowDurationSelect" onchange="onTimeWindowChange()" class="bg-slate-700 border border-slate-600 text-white text-sm rounded p-1">
-                                <option value="5">5 min</option>
-                                <option value="15" selected>15 min</option>
-                                <option value="30">30 min</option>
-                                <option value="60">1 ora</option>
-                                <option value="120">2 ore</option>
-                            </select>
-                        </div>
-                    </div>
-                    <canvas id="skyRadarCanvas" width="420" height="420" class="mx-auto block" onclick="pinRadarPass(null)"></canvas>
-                    <p class="text-[11px] text-slate-500 text-center mt-2">Passa il mouse o tocca una riga della tabella sopra per evidenziare la traiettoria corrispondente. Tocca di nuovo la riga (o il radar) per rivederle tutte.</p>
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionLiveStations" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleSectionToggle('sectionLiveStations')">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🌤️ Osserva in tempo reale</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-6 pb-6">
-                <p class="text-xs text-slate-400 mb-4">Mappe stazioni meteo indipendenti dalla data. Clicca una stazione per leggere l'osservazione.</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[700px] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Weather Sicily</h3>
-                        <a id="linkWeatherSicily" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="weatherSicilyIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
-                    </div>
-                    <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[700px] flex flex-col">
-                        <h3 class="text-center font-bold text-sm text-slate-200 mb-1">WeatherCloud</h3>
-                        <a id="linkWeatherCloud" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
-                        <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="weatherCloudIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
-                    </div>
-                </div>
-            </div>
-        </details>
-
-        <details id="sectionEffemeridi" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleEphemerisToggle()">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🔭 Effemeridi 3D</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-3 sm:px-6 pb-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 rounded-lg border border-slate-700 px-4 py-3">
-                    <div class="min-w-0">
-                        <div id="ephPlaceLabel" class="text-sm font-semibold text-white">Località del Pannello di Controllo</div>
-                        <div id="ephCoordsLabel" class="text-xs font-mono text-slate-400">--</div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button id="ephDeviceBtn" type="button" onclick="ephemerisUseDevice()" class="text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">📍 Usa coordinate dispositivo</button>
-                        <button id="ephPanelBtn" type="button" onclick="ephemerisUsePanel()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">↩ Coordinate del pannello</button>
-                    </div>
-                </div>
-
-                <div class="flex justify-center">
-                    <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Modalità di visualizzazione">
-                        <button type="button" data-eph-mode="manual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40">✋ A mano</button>
-                        <button type="button" data-eph-mode="camera" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">📷 Fotocamera</button>
-                    </div>
-                </div>
-                <div id="ephStatus" class="text-xs text-center text-slate-400 min-h-[1rem]"></div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-                    <div id="ephStage" class="lg:col-span-2 space-y-3">
-                        <div class="flex gap-2 items-stretch sg-fs-grow">
-                            <div id="ephViewer" class="relative flex-1 min-w-0 rounded-lg overflow-hidden border border-slate-700">
-                                <video id="ephVideo" playsinline muted autoplay class="absolute inset-0 w-full h-full object-cover hidden"></video>
-                                <canvas id="ephCanvas" class="absolute inset-0 w-full h-full block"></canvas>
-                                <div id="ephViewTools" class="absolute top-2 left-2 flex gap-1">
-                                    <button id="ephResetView" type="button" title="Vista iniziale" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⟲</button>
-                                    <button id="ephTopView" type="button" title="Vista dall'alto (Nord in alto)" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⊙</button>
-                                </div>
-                                <div id="ephPointing" class="absolute top-2 left-1/2 -translate-x-1/2 text-[11px] font-mono text-white bg-slate-900/60 rounded px-2 py-0.5 empty:hidden whitespace-nowrap"></div>
-                                <button type="button" data-fs-target="ephStage" onclick="toggleSkyFullscreen('ephStage')" title="Schermo intero" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⛶</button>
-                                <div id="ephReadout" class="absolute bottom-0 inset-x-0 flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-[11px] font-mono px-2 py-1 bg-gradient-to-t from-slate-950/80 to-transparent pointer-events-none"></div>
+            <div class="sg-pane" data-pane="sectionOpenMeteo">
+                <details id="sectionOpenMeteo" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionOpenMeteo')">
+                        <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                            <h2 class="text-xl font-bold text-white mb-0">🌐 Bollettino Open-Meteo</h2>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </span>
+                        </summary>
+                        <div class="px-6 pb-6">
+                            <p class="text-xs text-slate-400 mb-4 mt-3">Calcolato per le coordinate fornite.</p>
+                            <div id="openMeteoData" class="text-sm space-y-2 text-slate-300">
+                                <p class="text-slate-500 italic">In attesa di dati...</p>
                             </div>
-                            <div id="ephLayerBar" class="flex flex-col w-12 shrink-0 rounded-lg overflow-hidden border border-slate-700 bg-slate-900/70" aria-label="Livelli"></div>
                         </div>
-                        <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2 space-y-1">
-                            <div class="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-                                <button id="ephScaleBtn" type="button" title="Intervallo del cursore: 24 ore, 1 ora o 365 giorni" class="px-2.5 py-0.5 rounded-full border border-slate-500 text-xs font-bold text-white hover:bg-slate-700 transition">24h</button>
-                                <button id="ephPrev" type="button" title="Indietro" class="px-2 text-slate-300 hover:text-white text-lg leading-none">‹</button>
-                                <span id="ephYear" class="font-semibold text-slate-300">----</span>
-                                <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-semibold" title="Cambia data">
-                                    <span id="ephDateLabel">--</span>
-                                    <input id="ephDateInput" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
-                                </label>
-                                <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-mono font-semibold" title="Cambia ora">
-                                    <span id="ephTimeLabel">--:--</span>
-                                    <input id="ephTimeInput" type="time" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
-                                </label>
-                                <button id="ephNext" type="button" title="Avanti" class="px-2 text-slate-300 hover:text-white text-lg leading-none">›</button>
-                                <button type="button" onclick="ephemerisNow()" title="Torna alla data del Pannello di Controllo e all'ora attuale" class="ml-auto w-7 h-7 rounded-full border border-slate-600 text-slate-200 hover:bg-slate-700">🕘</button>
-                            </div>
-                            <canvas id="ephTimeline" class="w-full h-20 block rounded cursor-ew-resize"></canvas>
-                            <div id="ephNearEvent" class="text-[11px] text-amber-200 text-center min-h-[1rem]"></div>
-                        </div>
-                    </div>
-                    <div id="ephEvents" class="text-sm bg-slate-900/40 rounded-lg border border-slate-700 p-2 lg:max-h-[880px] overflow-y-auto"></div>
+                    </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
                 </div>
             </div>
-        </details>
-
-        <details id="sectionStarMap" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleStarMapToggle()">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">✨ Mappa Stellare</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-3 sm:px-6 pb-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 rounded-lg border border-slate-700 px-4 py-3">
-                    <div class="min-w-0">
-                        <div id="smPlaceLabel" class="text-sm font-semibold text-white">Località del Pannello di Controllo</div>
-                        <div id="smCoordsLabel" class="text-xs font-mono text-slate-400">--</div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button id="smDeviceBtn" type="button" onclick="starMapUseDevice()" class="text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">📍 Usa coordinate dispositivo</button>
-                        <button id="smPanelBtn" type="button" onclick="starMapUsePanel()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">↩ Coordinate del pannello</button>
-                    </div>
-                </div>
-
-                <div id="smStage" class="space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Modalità di navigazione">
-                            <button type="button" data-sm-mode="manual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40">✋ A mano</button>
-                            <button type="button" data-sm-mode="gyro" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">🧭 Giroscopio</button>
-                        </div>
-                        <div class="relative w-full sm:w-72">
-                            <input id="smSearch" type="search" autocomplete="off" placeholder="Cerca: Vega, Orione, Giove, M31…" class="w-full px-3 py-1.5 text-sm bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <ul id="smSearchList" class="hidden absolute top-full left-0 w-full mt-1 bg-slate-700 border border-slate-600 rounded shadow-2xl z-20 max-h-64 overflow-y-auto text-sm"></ul>
-                        </div>
-                    </div>
-                    <div id="smStatus" class="text-xs text-center text-slate-400 min-h-[1rem]"></div>
-                    <div class="flex gap-2 items-stretch sg-fs-grow">
-                        <div id="smViewer" class="relative flex-1 min-w-0 rounded-lg overflow-hidden border border-slate-700">
-                            <canvas id="smCanvas" class="absolute inset-0 w-full h-full block"></canvas>
-                            <canvas id="smOverlay" class="absolute inset-0 w-full h-full block"></canvas>
-                            <div id="smInfo" class="hidden absolute top-2 left-2 w-[270px] max-w-[calc(100%-3.5rem)] max-h-[calc(100%-3rem)] overflow-y-auto bg-slate-900/90 border border-slate-600 rounded-lg p-3 shadow-xl"></div>
-                            <div class="absolute top-2 right-2 flex flex-col gap-1">
-                                <button type="button" data-fs-target="smStage" onclick="toggleSkyFullscreen('smStage')" title="Schermo intero" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⛶</button>
-                                <button id="smZoomIn" type="button" title="Ingrandisci" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-lg leading-none hover:bg-slate-700">+</button>
-                                <button id="smZoomOut" type="button" title="Riduci" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-lg leading-none hover:bg-slate-700">−</button>
-                            </div>
-                            <div id="smReadout" class="absolute bottom-0 inset-x-0 text-center text-[11px] font-mono text-slate-300 px-2 py-1 bg-gradient-to-t from-black/80 to-transparent pointer-events-none"></div>
-                        </div>
-                        <div id="smLayerBar" class="flex flex-col w-12 shrink-0 rounded-lg overflow-y-auto border border-slate-700 bg-slate-900/70" aria-label="Impostazioni della mappa"></div>
-                    </div>
-                    <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2 space-y-1">
-                        <div class="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-                            <button id="smScaleBtn" type="button" title="Intervallo del cursore: 24 ore o 365 giorni" class="px-2.5 py-0.5 rounded-full border border-slate-500 text-xs font-bold text-white hover:bg-slate-700 transition">24h</button>
-                            <button id="smPrev" type="button" title="Indietro" class="px-2 text-slate-300 hover:text-white text-lg leading-none">‹</button>
-                            <span id="smYear" class="font-semibold text-slate-300">----</span>
-                            <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-semibold" title="Cambia data">
-                                <span id="smDateLabel">--</span>
-                                <input id="smDateInput" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
-                            </label>
-                            <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-mono font-semibold" title="Cambia ora">
-                                <span id="smTimeLabel">--:--</span>
-                                <input id="smTimeInput" type="time" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
-                            </label>
-                            <button id="smNext" type="button" title="Avanti" class="px-2 text-slate-300 hover:text-white text-lg leading-none">›</button>
-                            <button id="smPlay" type="button" title="Fai scorrere il tempo" class="ml-1 w-7 h-7 rounded-full border border-slate-600 text-slate-100 hover:bg-slate-700">▶</button>
-                            <button id="smSpeed" type="button" title="Velocità dello scorrimento" class="px-2 py-0.5 rounded-full border border-slate-600 text-[11px] text-slate-200 hover:bg-slate-700">10 min/s</button>
-                            <button type="button" onclick="starMapNow()" title="Torna alla data del Pannello di Controllo e all'ora attuale" class="ml-auto w-7 h-7 rounded-full border border-slate-600 text-slate-200 hover:bg-slate-700">🕘</button>
-                        </div>
-                        <canvas id="smTimeline" class="w-full h-16 block rounded cursor-ew-resize"></canvas>
-                    </div>
-                </div>
-                <p class="text-[10px] text-slate-500">Dati: stelle dal catalogo HYG v4.1 (CC BY-SA 4.0, D. Nash / astronexus); costellazioni, Via Lattea e oggetti Messier da d3-celestial (BSD, O. Frohn); pianeti con gli elementi orbitali JPL. Tocca un oggetto per i dettagli.</p>
-            </div>
-        </details>
-
-        <details id="sectionAltimetro" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8" ontoggle="handleAltimeterToggle()">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">📍 Posizione e Altitudine</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-3 sm:px-6 pb-6 space-y-4">
-                <div id="altCaps" class="flex flex-wrap gap-1.5"></div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs text-slate-400">Durata della misura:</span>
-                    <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Durata della misura">
-                        <button type="button" data-alt-dur="10" class="px-3 py-1 rounded-full text-xs font-semibold transition">Rapida 10 s</button>
-                        <button type="button" data-alt-dur="30" class="px-3 py-1 rounded-full text-xs font-semibold transition">Precisa 30 s</button>
-                        <button type="button" data-alt-dur="60" class="px-3 py-1 rounded-full text-xs font-semibold transition">Massima 60 s</button>
-                    </div>
-                </div>
-                <button id="altStart" type="button" class="w-full bg-blue-600 text-white font-bold tracking-wide py-3 rounded-lg shadow-lg hover:bg-blue-500 transition">📍 CALCOLA COORDINATE E ALTITUDINE</button>
-                <div id="altLive" class="hidden bg-slate-900/60 border border-slate-700 rounded-lg p-3"></div>
-                <div id="altResult" class="space-y-3"></div>
-                <p class="text-[10px] text-slate-500">Per la misura migliore: all'aperto, cielo libero, telefono fermo. Il barometro è disponibile solo nell'app Android. Per avere il QNH anche offline, tieni aperto questo pannello quando catturi uno snapshot: viene salvata la mappa QNH (previsione oraria per 48 h su un raggio di 100 km). I sensori restano accesi solo durante la misura.</p>
-            </div>
-        </details>
-
-        <details id="sectionTracking" class="bg-slate-800 rounded-lg shadow-lg border border-slate-700 group mt-8 mb-12" ontoggle="handleTrackingToggle()">
-            <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
-                <h2 class="text-xl font-bold text-white mb-0">🛰️ GPS Tracking</h2>
-                <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </span>
-            </summary>
-            <div class="px-3 sm:px-6 pb-6 space-y-4">
-                <div id="trkCaps" class="flex flex-wrap gap-1.5"></div>
-                <div class="bg-slate-900/70 border border-slate-600 rounded-lg p-4 text-center">
-                    <div class="text-xs uppercase tracking-wide text-slate-400">Velocità GPS istantanea</div>
-                    <div class="mt-1"><span id="trkSpeed" class="text-5xl font-bold text-white tabular-nums">—</span> <span class="text-xl text-slate-300">km/h</span></div>
-                    <div id="trkSpeedErr" class="text-sm text-slate-300"></div>
-                    <div id="trkFixInfo" class="text-[11px] text-slate-500"></div>
-                    <div id="trkAlt" class="mt-3 pt-3 border-t border-slate-700"></div>
-                    <div id="trkLiveCtl" class="mt-3"></div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="trkStart" type="button" class="flex-1 min-w-[12rem] bg-emerald-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">▶ Avvia Percorso</button>
-                    <button id="trkPause" type="button" class="hidden flex-1 min-w-[8rem] bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">⏸ Pausa</button>
-                    <button id="trkStop" type="button" class="hidden flex-1 min-w-[8rem] bg-red-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">⏹ Ferma</button>
-                </div>
-                <div class="flex items-center justify-between gap-3 bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2">
-                    <div>
-                        <div class="text-sm font-semibold text-slate-100">Esegui in background</div>
-                        <div id="trkBgNote" class="text-[11px] text-slate-400"></div>
-                    </div>
-                    <button id="trkBgSwitch" type="button" role="switch" aria-checked="false" aria-label="Esegui in background" class="relative shrink-0 w-12 h-7 rounded-full bg-slate-600 transition-colors">
-                        <span id="trkBgKnob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
-                    </button>
-                </div>
-                <div id="trkPower"></div>
-                <div id="trkStatus" class="text-xs text-amber-300 min-h-[1rem]"></div>
-                <details class="group/set bg-slate-900/40 border border-slate-700 rounded-lg">
-                    <summary class="list-none cursor-pointer px-3 py-2 flex flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                        <span class="text-sm font-semibold text-slate-100">⚙️ Impostazioni di registrazione GPX</span>
-                        <span class="flex items-center gap-2 text-[12px] text-slate-400" onclick="event.stopPropagation()">Profilo
-                            <select id="trkProfile" class="px-1.5 py-1 text-sm bg-slate-700 border border-slate-600 rounded text-white disabled:opacity-50"></select></span>
+            <div class="sg-pane" data-pane="sectionCommerciali">
+                <details id="sectionCommerciali" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionCommerciali')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🌍 Siti commerciali</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
                     </summary>
-                    <div id="trkSettings" class="px-3 pb-3"></div>
-                </details>
-                <div id="trkStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                <div id="trkFilterNote" class="text-[11px] text-slate-400"></div>
-                <div id="trkGapNote" class="text-[11px] text-red-300"></div>
-                <div id="trkChartBox" class="hidden bg-slate-900/50 border border-slate-700 rounded-lg p-2">
-                    <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-400 mb-1">
-                        <div id="trkChartModes" class="inline-flex flex-wrap max-w-full bg-slate-900/70 border border-slate-700 rounded-2xl p-0.5 gap-0.5" role="group" aria-label="Grafico">
-                            <button type="button" data-mode="speed" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">Velocità</button>
-                            <button type="button" data-mode="alt" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">Altitudine</button>
-                            <button type="button" data-mode="both" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Vel. + Alt.</button>
-                            <button type="button" data-mode="vs" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Vel. vert.</button>
-                            <button type="button" data-mode="acc" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Accel.</button>
+
+                    <div class="px-6 pb-6 space-y-4">
+
+                        <p class="text-xs text-slate-400 mb-4">Nota: La data non ha effetto su questi iframe, mostrano la previsione corrente del sito remoto.</p>
+                        <p class="text-xs text-slate-400 mb-4">Rilevamento automatico comuni limitrofi (OpenStreetMap).</p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">3BMeteo</h3>
+                                <a id="link3b" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="treBMeteoIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
+                            </div>
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">IlMeteo</h3>
+                                <a id="linkIlMeteo" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="ilMeteoIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
+                            </div>
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[80vh] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">MeteoAM</h3>
+                                <a id="linkMeteoAm" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="meteoAmIframe" width="100%" height="100%" frameborder="0" src="" class="rounded bg-white flex-grow"></iframe>
+                            </div>
                         </div>
-                        <span id="trkChartLegend"></span>
                     </div>
-                    <canvas id="trkChart" class="w-full h-44 block"></canvas>
-                </div>
-                <div id="trkMapBox" class="hidden">
-                    <div id="trkMap" class="sg-fs-grow w-full h-72 rounded-lg border border-slate-700 z-0"></div>
-                </div>
-                <div id="trkInfo" class="text-[11px] text-slate-400"></div>
-                <div>
-                    <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">📂 Percorsi registrati</div>
-                    <div id="trkArchive" class="space-y-2"></div>
-                    <div id="trkCompare" class="mt-3"></div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
                 </div>
             </div>
-        </details>
+            <div class="sg-pane" data-pane="sectionMeteoblue">
+                <details id="sectionMeteoblue" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionMeteoblue')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🔷 Suite MeteoBlue</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
 
+                    <div class="px-6 pb-6">
+                        <p class="text-xs text-slate-400 mb-4">Nota: La data non ha effetto su questi iframe, mostrano la previsione corrente del sito remoto.</p>
+                        <p class="text-xs text-slate-400 mb-4">Calcolato per le coordinate fornite.</p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Meteogramma</h3>
+                                <a id="linkMeteogram" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe id="meteoblueMeteogramIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow bg-white"></iframe>
+                            </div>
+
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Astronomia</h3>
+                                <a id="linkSeeing" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe id="meteoblueSeeingIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow bg-white"></iframe>
+                            </div>
+
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[750px] flex flex-col col-span-1 md:col-span-2">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Mappa</h3>
+                                <a id="linkMap" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe id="meteoblueMapIframe" width="100%" height="100%" frameborder="0" scrolling="NO" allowtransparency="true" sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox" style="border: 0;overflow: hidden;" class="rounded flex-grow"></iframe>
+                            </div>
+
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionAltriModelli">
+                <details id="sectionAltriModelli" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionAltriModelli')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🛰️ Altri modelli e satelliti</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+
+                    <div class="px-6 pb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[800px] flex flex-col col-span-1 md:col-span-2">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Windy</h3>
+                                <a id="linkWindy" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="windyIframe" width="100%" height="100%" frameborder="0" src="" class="rounded flex-grow"></iframe>
+                            </div>
+
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[650px] overflow-hidden col-span-1 md:col-span-2 flex flex-col items-center">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Satellite Italia</h3>
+                                <a href="https://it.sat24.com/it/it" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">https://it.sat24.com/it/it</a>
+                                <iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="https://widgets.meteox.com/it-IT/widgets/radar/country/it/satellite" style="width:100%!important;max-width:600px!important;max-height:600px!important;height:100%!important;padding:0px;border:none!important;box-sizing:border-box!important;" scrolling="no" frameborder="0"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionLiveStations">
+                <details id="sectionLiveStations" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionLiveStations')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🌤️ Osserva in tempo reale</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-6 pb-6">
+                        <p class="text-xs text-slate-400 mb-4">Mappe stazioni meteo indipendenti dalla data. Clicca una stazione per leggere l'osservazione.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[700px] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">Weather Sicily</h3>
+                                <a id="linkWeatherSicily" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="weatherSicilyIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
+                            </div>
+                            <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[700px] flex flex-col">
+                                <h3 class="text-center font-bold text-sm text-slate-200 mb-1">WeatherCloud</h3>
+                                <a id="linkWeatherCloud" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                                <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="weatherCloudIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="sg-module" data-module="soleluna" data-title="Sole &amp; Luna">
+            <div class="sg-modhead">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Sole &amp; Luna</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Effemeridi solari e lunari, mappa delle direzioni e calendario delle fasi</p>
+                </div>
+                <div class="sg-subtabs no-scrollbar" role="tablist">
+                    <button type="button" class="sg-tab" data-sg-tab="sectionSoleLuna">Sole e Luna</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionSimulatore">Mappa solare</button>
+                    <button type="button" class="sg-tab" data-sg-tab="lunarCalendarPanel">Calendario lunare</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionSoleLuna">
+                <details id="sectionSoleLuna" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionSoleLuna')">
+                        <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                            <h2 class="text-xl font-bold text-white mb-0">☀️ Sole e Luna</h2>
+                            <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                </svg>
+                            </span>
+                        </summary>
+                        <div class="px-6 pb-6">
+                            <p class="text-xs text-slate-400 mb-4 mt-3">Calcolato per le coordinate fornite.</p>
+                            <div id="astroData" class="text-sm space-y-2 text-slate-300">
+                                <p class="text-slate-500 italic">In attesa di dati...</p>
+                            </div>
+                        </div>
+                    </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionSimulatore">
+                <details id="sectionSimulatore" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSimulatoreToggle()">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🧭 Mappa Solare e Lunare</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+
+                    <div class="px-6 pb-6 space-y-4">
+                        <!-- Riquadro Dati Modificato -->
+                        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700 flex flex-col xl:flex-row justify-between items-center gap-4 text-sm">
+
+                            <!-- Lato Sinistro: Astro, Alba, Tramonto -->
+                            <div class="flex items-center gap-4 w-full xl:w-auto justify-between xl:justify-start">
+                                <div class="text-slate-300">
+                                    <div class="text-xs text-slate-500 uppercase tracking-wider">Astro</div>
+                                    <select id="simAstroSelect" onchange="updateSimulatore()" class="bg-slate-700 border border-slate-600 text-white rounded p-1 outline-none">
+                                        <option value="sun">☀️ Sole</option>
+                                        <option value="moon">🌙 Luna</option>
+                                    </select>
+                                </div>
+                                <div class="border-l border-slate-600 pl-4 text-center">
+                                    <div class="text-xs text-slate-500 uppercase tracking-wider">Sorge</div>
+                                    <div id="simRise" class="font-bold text-amber-400">--:--</div>
+                                    <div id="simRiseAz" class="text-[10px] text-slate-400 mt-0.5">Azimut: --°</div>
+                                </div>
+                                <div class="border-l border-slate-600 pl-4 text-center">
+                                    <div class="text-xs text-slate-500 uppercase tracking-wider">Tramonta</div>
+                                    <div id="simSet" class="font-bold text-orange-400">--:--</div>
+                                    <div id="simSetAz" class="text-[10px] text-slate-400 mt-0.5">Azimut: --°</div>
+                                </div>
+                            </div>
+
+                            <!-- Lato Destro: Coordinate, Data/Ora, Posizione -->
+                            <div class="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto justify-end">
+                                <div class="text-center sm:text-right border-b sm:border-b-0 sm:border-r border-slate-600 pb-2 sm:pb-0 sm:pr-4">
+                                    <div class="font-bold text-slate-300 text-xs">📍 Posizione</div>
+                                    <div id="simCoords" class="text-xs text-slate-400 font-mono mt-1">--.----, --.----</div>
+                                    <div id="simAlt" class="text-xs text-slate-500 mt-0.5">Alt: calcolo...</div>
+                                </div>
+
+                                <div class="text-center sm:text-right bg-slate-800 p-2 rounded border border-slate-600 min-w-[200px]">
+                                    <div id="simDateTime" class="font-bold text-white mb-1">--/--/---- --:--</div>
+                                    <div id="simPosData" class="text-xs text-blue-300">Azimut: --° | Elev: --°</div>
+                                    <div id="simShadowData" class="text-xs text-slate-400 mt-1">Ombra: --</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mappa Leaflet dedicata -->
+                        <div class="relative h-[500px] rounded-lg overflow-hidden border border-slate-600 shadow-inner z-0">
+                            <div id="simulatoreMap" class="w-full h-full "></div>
+                            <!-- Selettore Layer -->
+                            <div class="absolute top-2 right-2 z-[1000] bg-slate-800/90 backdrop-blur rounded p-1 border border-slate-600 shadow-lg flex gap-1">
+                                <button onclick="setSimLayer('osm')" id="btnSimOsm" class="px-3 py-1 text-xs font-bold rounded bg-blue-600 text-white">Mappa</button>
+                                <button onclick="setSimLayer('sat')" id="btnSimSat" class="px-3 py-1 text-xs font-bold rounded text-slate-300 hover:bg-slate-700">Satellite</button>
+                            </div>
+                        </div>
+
+                        <!-- Sliders con etichette -->
+                        <div class="space-y-6 mt-4 bg-slate-700/30 p-4 rounded-lg border border-slate-600/50">
+                            <!-- Slider Annuale -->
+                            <div>
+                                <div class="flex items-center gap-4 mb-1">
+                                    <label class="w-16 text-xs font-bold text-slate-400 uppercase tracking-wider">Giorno</label>
+                                    <input type="range" id="simDaySlider" min="1" max="365" value="1" class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-blue-500" oninput="updateSimulatore()">
+                                </div>
+                                <!-- Indicatori Annuali (ogni 2 mesi) -->
+                                <div class="flex justify-between text-[10px] text-slate-500 ml-20 px-1 font-mono uppercase tracking-widest">
+                                    <span>Gen</span><span></span><span>Mar</span><span></span><span>Mag</span><span></span><span>Lug</span><span></span><span>Set</span><span></span><span>Nov</span><span></span><span>Gen</span>
+                                </div>
+                            </div>
+
+                            <!-- Slider Orario -->
+                            <div>
+                                <div class="flex items-center gap-4 mb-1">
+                                    <label class="w-16 text-xs font-bold text-slate-400 uppercase tracking-wider">Ora</label>
+                                    <input type="range" id="simTimeSlider" min="0" max="1440" step="5" value="720" class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-amber-500" oninput="updateSimulatore()">
+                                </div>
+                                <!-- Indicatori Orari -->
+                                <div class="flex justify-between text-[10px] text-slate-500 ml-20 px-1 font-mono">
+                                    <span>0</span><span></span><span></span><span>3</span><span></span><span></span><span>6</span><span></span><span></span><span>9</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span></span><span>24</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="lunarCalendarPanel">
+                <details id="lunarCalendarPanel" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('lunarCalendarPanel')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🌙 Calendario lunare</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-6 pb-6 space-y-4">
+                        <p class="text-xs text-slate-400">Fasi lunari calcolate per le coordinate correnti (approssimazione giornaliera al mezzogiorno locale).</p>
+
+                        <div class="flex justify-between items-center">
+                            <button onclick="shiftLunarMonth(-1)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">&larr; Mese prec.</button>
+                            <h3 id="lunarCalendarLabel" class="text-lg font-bold text-white">--</h3>
+                            <button onclick="shiftLunarMonth(1)" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">Mese succ. &rarr;</button>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-400 font-semibold mt-3">
+                            <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+                        </div>
+                        <div id="lunarCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+                        <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
+                            <h4 class="font-bold text-slate-200 mb-2 text-sm flex items-center gap-1">🌓 Fasi principali del mese</h4>
+                            <ul id="lunarPhasesList" class="text-sm text-slate-300 space-y-1"></ul>
+                        </div>
+
+                        <div class="mt-2 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
+                            <h4 class="font-bold text-slate-200 mb-2 text-sm flex items-center gap-1">📆 Dettaglio giorno selezionato</h4>
+                            <div id="lunarDayDetail" class="text-sm text-slate-300 space-y-1">
+                                <p class="text-slate-500 italic">Clicca un giorno nel calendario sopra.</p>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="sg-module" data-module="cielo" data-title="Cielo">
+            <div class="sg-modhead">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Cielo &amp; satelliti</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Passaggi satellitari, effemeridi 3D, mappa stellare e buio del cielo</p>
+                </div>
+                <div class="sg-subtabs no-scrollbar" role="tablist">
+                    <button type="button" class="sg-tab" data-sg-tab="sectionSatellites">Satelliti</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionEffemeridi">Effemeridi 3D</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionStarMap">Mappa stellare</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionLightPollution">Inquinamento luminoso</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionSatellites">
+                <details id="sectionSatellites" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionSatellites')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">📡 Passaggi satelliti</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-6 pb-6 space-y-4">
+                        <p class="text-xs text-slate-400">Calcolo orbitale SGP4 locale (nessun server esterno). Prossimi passaggi nelle 48 ore dalla data/ora corrente.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="loadSatelliteGroup('stations')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🛰️ ISS/Stazioni</button>
+                            <button onclick="loadSatelliteGroup('amateur')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">📻 Radioamatoriali</button>
+                            <button onclick="loadSatelliteGroup('starlink')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🌐 Starlink</button>
+                            <button onclick="loadSatelliteGroup('gps-ops')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">📡 GPS/GNSS</button>
+                            <button onclick="loadSatelliteGroup('oneweb')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🛰️ OneWeb</button>
+                            <button onclick="loadSatelliteGroup('iridium-NEXT')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">✨ Iridium NEXT</button>
+                            <button onclick="loadSatelliteGroup('planet')" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition text-sm">🌍 Planet</button>
+                        </div>
+                        <div id="satelliteStatus" class="text-sm text-slate-400 italic">Apri questa sezione e scegli una categoria per calcolare i passaggi.</div>
+                        <div class="flex flex-wrap gap-3 text-[11px] mb-2 p-2 bg-slate-900/40 rounded-lg border border-slate-700">
+                            <span class="text-slate-400 font-semibold">Legenda luminosità:</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-400"></span><span class="text-red-400">mag &lt;0 Estremo</span></span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span><span class="text-orange-400">0-2 Molto brillante</span></span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span><span class="text-yellow-400">2-4 Brillante</span></span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span><span class="text-slate-300">4-6 Debole</span></span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span><span class="text-slate-500">&gt;6 Trascurabile</span></span>
+                        </div>
+                        <div id="satellitePassesList" class="text-sm space-y-2 text-slate-300"></div>
+                        <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
+                            <h4 class="font-bold text-slate-200 mb-2 text-sm">🎯 Radar</h4>
+                            <div class="mt-4 bg-slate-700/40 p-3 rounded-lg border border-slate-600/50">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h4 class="font-bold text-slate-200 text-sm">🕐 Finestra di osservazione</h4>
+                                    <span id="windowTimeLabel" class="text-sm font-mono text-amber-300">--</span>
+                                </div>
+                                <input type="range" id="timeWindowSlider" min="0" max="2880" step="5" value="0"
+                                    class="w-full h-2 bg-slate-600 rounded-lg cursor-pointer accent-blue-500"
+                                    oninput="onTimeWindowChange()">
+                                <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                    <span>Ora</span><span>+24h</span><span>+48h</span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-3">
+                                    <label class="text-[11px] text-slate-400">Durata posa/sessione:</label>
+                                    <select id="windowDurationSelect" onchange="onTimeWindowChange()" class="bg-slate-700 border border-slate-600 text-white text-sm rounded p-1">
+                                        <option value="5">5 min</option>
+                                        <option value="15" selected>15 min</option>
+                                        <option value="30">30 min</option>
+                                        <option value="60">1 ora</option>
+                                        <option value="120">2 ore</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <canvas id="skyRadarCanvas" width="420" height="420" class="mx-auto block" onclick="pinRadarPass(null)"></canvas>
+                            <p class="text-[11px] text-slate-500 text-center mt-2">Passa il mouse o tocca una riga della tabella sopra per evidenziare la traiettoria corrispondente. Tocca di nuovo la riga (o il radar) per rivederle tutte.</p>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionEffemeridi">
+                <details id="sectionEffemeridi" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleEphemerisToggle()">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🔭 Effemeridi 3D</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-3 sm:px-6 pb-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 rounded-lg border border-slate-700 px-4 py-3">
+                            <div class="min-w-0">
+                                <div id="ephPlaceLabel" class="text-sm font-semibold text-white">Località del Pannello di Controllo</div>
+                                <div id="ephCoordsLabel" class="text-xs font-mono text-slate-400">--</div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button id="ephDeviceBtn" type="button" onclick="ephemerisUseDevice()" class="text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">📍 Usa coordinate dispositivo</button>
+                                <button id="ephPanelBtn" type="button" onclick="ephemerisUsePanel()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">↩ Coordinate del pannello</button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center">
+                            <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Modalità di visualizzazione">
+                                <button type="button" data-eph-mode="manual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40">✋ A mano</button>
+                                <button type="button" data-eph-mode="camera" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">📷 Fotocamera</button>
+                            </div>
+                        </div>
+                        <div id="ephStatus" class="text-xs text-center text-slate-400 min-h-[1rem]"></div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                            <div id="ephStage" class="lg:col-span-2 space-y-3">
+                                <div class="flex gap-2 items-stretch sg-fs-grow">
+                                    <div id="ephViewer" class="relative flex-1 min-w-0 rounded-lg overflow-hidden border border-slate-700">
+                                        <video id="ephVideo" playsinline muted autoplay class="absolute inset-0 w-full h-full object-cover hidden"></video>
+                                        <canvas id="ephCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+                                        <div id="ephViewTools" class="absolute top-2 left-2 flex gap-1">
+                                            <button id="ephResetView" type="button" title="Vista iniziale" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⟲</button>
+                                            <button id="ephTopView" type="button" title="Vista dall'alto (Nord in alto)" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⊙</button>
+                                        </div>
+                                        <div id="ephPointing" class="absolute top-2 left-1/2 -translate-x-1/2 text-[11px] font-mono text-white bg-slate-900/60 rounded px-2 py-0.5 empty:hidden whitespace-nowrap"></div>
+                                        <button type="button" data-fs-target="ephStage" onclick="toggleSkyFullscreen('ephStage')" title="Schermo intero" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⛶</button>
+                                        <div id="ephReadout" class="absolute bottom-0 inset-x-0 flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-[11px] font-mono px-2 py-1 bg-gradient-to-t from-slate-950/80 to-transparent pointer-events-none"></div>
+                                    </div>
+                                    <div id="ephLayerBar" class="flex flex-col w-12 shrink-0 rounded-lg overflow-hidden border border-slate-700 bg-slate-900/70" aria-label="Livelli"></div>
+                                </div>
+                                <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+                                        <button id="ephScaleBtn" type="button" title="Intervallo del cursore: 24 ore, 1 ora o 365 giorni" class="px-2.5 py-0.5 rounded-full border border-slate-500 text-xs font-bold text-white hover:bg-slate-700 transition">24h</button>
+                                        <button id="ephPrev" type="button" title="Indietro" class="px-2 text-slate-300 hover:text-white text-lg leading-none">‹</button>
+                                        <span id="ephYear" class="font-semibold text-slate-300">----</span>
+                                        <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-semibold" title="Cambia data">
+                                            <span id="ephDateLabel">--</span>
+                                            <input id="ephDateInput" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
+                                        </label>
+                                        <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-mono font-semibold" title="Cambia ora">
+                                            <span id="ephTimeLabel">--:--</span>
+                                            <input id="ephTimeInput" type="time" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
+                                        </label>
+                                        <button id="ephNext" type="button" title="Avanti" class="px-2 text-slate-300 hover:text-white text-lg leading-none">›</button>
+                                        <button type="button" onclick="ephemerisNow()" title="Torna alla data del Pannello di Controllo e all'ora attuale" class="ml-auto w-7 h-7 rounded-full border border-slate-600 text-slate-200 hover:bg-slate-700">🕘</button>
+                                    </div>
+                                    <canvas id="ephTimeline" class="w-full h-20 block rounded cursor-ew-resize"></canvas>
+                                    <div id="ephNearEvent" class="text-[11px] text-amber-200 text-center min-h-[1rem]"></div>
+                                </div>
+                            </div>
+                            <div id="ephEvents" class="text-sm bg-slate-900/40 rounded-lg border border-slate-700 p-2 lg:max-h-[880px] overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionStarMap">
+                <details id="sectionStarMap" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleStarMapToggle()">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">✨ Mappa Stellare</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-3 sm:px-6 pb-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 rounded-lg border border-slate-700 px-4 py-3">
+                            <div class="min-w-0">
+                                <div id="smPlaceLabel" class="text-sm font-semibold text-white">Località del Pannello di Controllo</div>
+                                <div id="smCoordsLabel" class="text-xs font-mono text-slate-400">--</div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button id="smDeviceBtn" type="button" onclick="starMapUseDevice()" class="text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">📍 Usa coordinate dispositivo</button>
+                                <button id="smPanelBtn" type="button" onclick="starMapUsePanel()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition">↩ Coordinate del pannello</button>
+                            </div>
+                        </div>
+
+                        <div id="smStage" class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Modalità di navigazione">
+                                    <button type="button" data-sm-mode="manual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40">✋ A mano</button>
+                                    <button type="button" data-sm-mode="gyro" class="px-4 py-1.5 rounded-full text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">🧭 Giroscopio</button>
+                                </div>
+                                <div class="relative w-full sm:w-72">
+                                    <input id="smSearch" type="search" autocomplete="off" placeholder="Cerca: Vega, Orione, Giove, M31…" class="w-full px-3 py-1.5 text-sm bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <ul id="smSearchList" class="hidden absolute top-full left-0 w-full mt-1 bg-slate-700 border border-slate-600 rounded shadow-2xl z-20 max-h-64 overflow-y-auto text-sm"></ul>
+                                </div>
+                            </div>
+                            <div id="smStatus" class="text-xs text-center text-slate-400 min-h-[1rem]"></div>
+                            <div class="flex gap-2 items-stretch sg-fs-grow">
+                                <div id="smViewer" class="relative flex-1 min-w-0 rounded-lg overflow-hidden border border-slate-700">
+                                    <canvas id="smCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+                                    <canvas id="smOverlay" class="absolute inset-0 w-full h-full block"></canvas>
+                                    <div id="smInfo" class="hidden absolute top-2 left-2 w-[270px] max-w-[calc(100%-3.5rem)] max-h-[calc(100%-3rem)] overflow-y-auto bg-slate-900/90 border border-slate-600 rounded-lg p-3 shadow-xl"></div>
+                                    <div class="absolute top-2 right-2 flex flex-col gap-1">
+                                        <button type="button" data-fs-target="smStage" onclick="toggleSkyFullscreen('smStage')" title="Schermo intero" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-sm hover:bg-slate-700">⛶</button>
+                                        <button id="smZoomIn" type="button" title="Ingrandisci" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-lg leading-none hover:bg-slate-700">+</button>
+                                        <button id="smZoomOut" type="button" title="Riduci" class="w-8 h-8 rounded-full bg-slate-900/70 border border-slate-600 text-slate-200 text-lg leading-none hover:bg-slate-700">−</button>
+                                    </div>
+                                    <div id="smReadout" class="absolute bottom-0 inset-x-0 text-center text-[11px] font-mono text-slate-300 px-2 py-1 bg-gradient-to-t from-black/80 to-transparent pointer-events-none"></div>
+                                </div>
+                                <div id="smLayerBar" class="flex flex-col w-12 shrink-0 rounded-lg overflow-y-auto border border-slate-700 bg-slate-900/70" aria-label="Impostazioni della mappa"></div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2 space-y-1">
+                                <div class="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+                                    <button id="smScaleBtn" type="button" title="Intervallo del cursore: 24 ore o 365 giorni" class="px-2.5 py-0.5 rounded-full border border-slate-500 text-xs font-bold text-white hover:bg-slate-700 transition">24h</button>
+                                    <button id="smPrev" type="button" title="Indietro" class="px-2 text-slate-300 hover:text-white text-lg leading-none">‹</button>
+                                    <span id="smYear" class="font-semibold text-slate-300">----</span>
+                                    <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-semibold" title="Cambia data">
+                                        <span id="smDateLabel">--</span>
+                                        <input id="smDateInput" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
+                                    </label>
+                                    <label class="relative cursor-pointer px-2 py-0.5 rounded hover:bg-slate-700 text-white font-mono font-semibold" title="Cambia ora">
+                                        <span id="smTimeLabel">--:--</span>
+                                        <input id="smTimeInput" type="time" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onclick="try { this.showPicker(); } catch (e) {}">
+                                    </label>
+                                    <button id="smNext" type="button" title="Avanti" class="px-2 text-slate-300 hover:text-white text-lg leading-none">›</button>
+                                    <button id="smPlay" type="button" title="Fai scorrere il tempo" class="ml-1 w-7 h-7 rounded-full border border-slate-600 text-slate-100 hover:bg-slate-700">▶</button>
+                                    <button id="smSpeed" type="button" title="Velocità dello scorrimento" class="px-2 py-0.5 rounded-full border border-slate-600 text-[11px] text-slate-200 hover:bg-slate-700">10 min/s</button>
+                                    <button type="button" onclick="starMapNow()" title="Torna alla data del Pannello di Controllo e all'ora attuale" class="ml-auto w-7 h-7 rounded-full border border-slate-600 text-slate-200 hover:bg-slate-700">🕘</button>
+                                </div>
+                                <canvas id="smTimeline" class="w-full h-16 block rounded cursor-ew-resize"></canvas>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-500">Dati: stelle dal catalogo HYG v4.1 (CC BY-SA 4.0, D. Nash / astronexus); costellazioni, Via Lattea e oggetti Messier da d3-celestial (BSD, O. Frohn); pianeti con gli elementi orbitali JPL. Tocca un oggetto per i dettagli.</p>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionLightPollution">
+                <details id="sectionLightPollution" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleSectionToggle('sectionLightPollution')">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🔭 Inquinamento luminoso</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-6 pb-6">
+                        <p class="text-xs text-slate-400 mb-4">Mappa VIIRS/Bortle centrata sulle coordinate scelte, utile per valutare la qualità del cielo notturno.</p>
+                        <div class="bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-700 h-[650px] flex flex-col">
+                            <a id="linkLightPollution" href="#" target="_blank" class="text-[11px] text-blue-400 text-center mb-2 truncate block hover:underline">In attesa di URL...</a>
+                            <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-forms" id="lightPollutionIframe" width="100%" height="100%" frameborder="0" class="rounded flex-grow bg-white"></iframe>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="sg-module" data-module="gps" data-title="Altimetro &amp; GPS">
+            <div class="sg-modhead">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Altimetro &amp; GPS</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Posizione, quota barometrica/GPS e registrazione dei percorsi</p>
+                </div>
+                <div class="sg-subtabs no-scrollbar" role="tablist">
+                    <button type="button" class="sg-tab" data-sg-tab="sectionAltimetro">Posizione e altitudine</button>
+                    <button type="button" class="sg-tab" data-sg-tab="sectionTracking">GPS Tracking</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionAltimetro">
+                <details id="sectionAltimetro" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleAltimeterToggle()">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">📍 Posizione e Altitudine</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-3 sm:px-6 pb-6 space-y-4">
+                        <div id="altCaps" class="flex flex-wrap gap-1.5"></div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs text-slate-400">Durata della misura:</span>
+                            <div class="inline-flex bg-slate-900/70 border border-slate-700 rounded-full p-1 gap-1" role="group" aria-label="Durata della misura">
+                                <button type="button" data-alt-dur="10" class="px-3 py-1 rounded-full text-xs font-semibold transition">Rapida 10 s</button>
+                                <button type="button" data-alt-dur="30" class="px-3 py-1 rounded-full text-xs font-semibold transition">Precisa 30 s</button>
+                                <button type="button" data-alt-dur="60" class="px-3 py-1 rounded-full text-xs font-semibold transition">Massima 60 s</button>
+                            </div>
+                        </div>
+                        <button id="altStart" type="button" class="w-full bg-blue-600 text-white font-bold tracking-wide py-3 rounded-lg shadow-lg hover:bg-blue-500 transition">📍 CALCOLA COORDINATE E ALTITUDINE</button>
+                        <div id="altLive" class="hidden bg-slate-900/60 border border-slate-700 rounded-lg p-3"></div>
+                        <div id="altResult" class="space-y-3"></div>
+                        <p class="text-[10px] text-slate-500">Per la misura migliore: all'aperto, cielo libero, telefono fermo. Il barometro è disponibile solo nell'app Android. Per avere il QNH anche offline, tieni aperto questo pannello quando catturi uno snapshot: viene salvata la mappa QNH (previsione oraria per 48 h su un raggio di 100 km). I sensori restano accesi solo durante la misura.</p>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+            <div class="sg-pane" data-pane="sectionTracking">
+                <details id="sectionTracking" class="sg-panel bg-slate-800 rounded-2xl border border-slate-700 group" ontoggle="handleTrackingToggle()">
+                    <summary class="list-none flex justify-between items-center cursor-pointer p-6 [&::-webkit-details-marker]:hidden">
+                        <h2 class="text-xl font-bold text-white mb-0">🛰️ GPS Tracking</h2>
+                        <span class="text-slate-400 group-open:rotate-180 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </span>
+                    </summary>
+                    <div class="px-3 sm:px-6 pb-6 space-y-4">
+                        <div id="trkCaps" class="flex flex-wrap gap-1.5"></div>
+                        <div class="bg-slate-900/70 border border-slate-600 rounded-lg p-4 text-center">
+                            <div class="text-xs uppercase tracking-wide text-slate-400">Velocità GPS istantanea</div>
+                            <div class="mt-1"><span id="trkSpeed" class="text-5xl font-bold text-white tabular-nums">—</span> <span class="text-xl text-slate-300">km/h</span></div>
+                            <div id="trkSpeedErr" class="text-sm text-slate-300"></div>
+                            <div id="trkFixInfo" class="text-[11px] text-slate-500"></div>
+                            <div id="trkAlt" class="mt-3 pt-3 border-t border-slate-700"></div>
+                            <div id="trkLiveCtl" class="mt-3"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="trkStart" type="button" class="flex-1 min-w-[12rem] bg-emerald-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">▶ Avvia Percorso</button>
+                            <button id="trkPause" type="button" class="hidden flex-1 min-w-[8rem] bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">⏸ Pausa</button>
+                            <button id="trkStop" type="button" class="hidden flex-1 min-w-[8rem] bg-red-600 text-white font-bold py-3 rounded-lg shadow-lg hover:brightness-110 transition">⏹ Ferma</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-100">Esegui in background</div>
+                                <div id="trkBgNote" class="text-[11px] text-slate-400"></div>
+                            </div>
+                            <button id="trkBgSwitch" type="button" role="switch" aria-checked="false" aria-label="Esegui in background" class="relative shrink-0 w-12 h-7 rounded-full bg-slate-600 transition-colors">
+                                <span id="trkBgKnob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+                            </button>
+                        </div>
+                        <div id="trkPower"></div>
+                        <div id="trkStatus" class="text-xs text-amber-300 min-h-[1rem]"></div>
+                        <details class="group/set bg-slate-900/40 border border-slate-700 rounded-lg">
+                            <summary class="list-none cursor-pointer px-3 py-2 flex flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                                <span class="text-sm font-semibold text-slate-100">⚙️ Impostazioni di registrazione GPX</span>
+                                <span class="flex items-center gap-2 text-[12px] text-slate-400" onclick="event.stopPropagation()">Profilo
+                                    <select id="trkProfile" class="px-1.5 py-1 text-sm bg-slate-700 border border-slate-600 rounded text-white disabled:opacity-50"></select></span>
+                            </summary>
+                            <div id="trkSettings" class="px-3 pb-3"></div>
+                        </details>
+                        <div id="trkStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                        <div id="trkFilterNote" class="text-[11px] text-slate-400"></div>
+                        <div id="trkGapNote" class="text-[11px] text-red-300"></div>
+                        <div id="trkChartBox" class="hidden bg-slate-900/50 border border-slate-700 rounded-lg p-2">
+                            <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-400 mb-1">
+                                <div id="trkChartModes" class="inline-flex flex-wrap max-w-full bg-slate-900/70 border border-slate-700 rounded-2xl p-0.5 gap-0.5" role="group" aria-label="Grafico">
+                                    <button type="button" data-mode="speed" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">Velocità</button>
+                                    <button type="button" data-mode="alt" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">Altitudine</button>
+                                    <button type="button" data-mode="both" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Vel. + Alt.</button>
+                                    <button type="button" data-mode="vs" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Vel. vert.</button>
+                                    <button type="button" data-mode="acc" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap">Accel.</button>
+                                </div>
+                                <span id="trkChartLegend"></span>
+                            </div>
+                            <canvas id="trkChart" class="w-full h-44 block"></canvas>
+                        </div>
+                        <div id="trkMapBox" class="hidden">
+                            <div id="trkMap" class="sg-fs-grow w-full h-72 rounded-lg border border-slate-700 z-0"></div>
+                        </div>
+                        <div id="trkInfo" class="text-[11px] text-slate-400"></div>
+                        <div>
+                            <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">📂 Percorsi registrati</div>
+                            <div id="trkArchive" class="space-y-2"></div>
+                            <div id="trkCompare" class="mt-3"></div>
+                        </div>
+                    </div>
+                </details>
+                <div class="sg-closed hidden">
+                    <p class="text-sm text-slate-400">Pannello chiuso: non è aperto in questa sessione o non fa parte dello snapshot che stai consultando.</p>
+                    <button type="button" onclick="SkyUI.reopen(this)" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-slate-100 hover:bg-slate-700 transition">Apri il pannello</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="sg-module" data-module="snapshot" data-title="Snapshot &amp; App">
+            <div class="sg-modhead">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Snapshot &amp; App</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Archivio offline di 48 ore, stato della rete, temi grafici e informazioni sull'app</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+                <div class="sg-card sg-snapcard bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-base font-bold text-white">📦 Snapshot offline</h3>
+                    </div>
+                    <p class="sg-webonly text-sm text-slate-400">Gli snapshot offline di 48 ore sono disponibili nell'app Android: salvano i pannelli aperti per consultarli senza rete.</p>
+                    <div id="snapshotControls" class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button id="snapshotBtn" onclick="takeSnapshot()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-xl hover:bg-amber-400 transition disabled:opacity-60">
+                                📸 Cattura Snapshot Offline di 48h
+                            </button>
+                            <span id="connectionBadge" class="text-xs px-2 py-1 rounded-full border border-slate-600 text-slate-300 w-fit">● --</span>
+                            <div id="snapshotStatus" class="text-xs text-slate-400 basis-full">Salva i dati dei pannelli aperti per 48 ore (massimo 5 snapshot). Le pagine iframe vengono archiviate in modo parziale e indipendente per snapshot; alcune risorse potrebbero mancare.</div>
+                        </div>
+                        <div id="snapshotOfflineHint" class="hidden text-xs text-amber-300">📴 Sei offline: tocca «Consulta lo snapshot offline» per aprire i dati salvati.</div>
+                        <div id="snapshotList" class="space-y-2"></div>
+                        <div class="flex flex-col gap-2 pt-3 border-t border-slate-700/60">
+                            <button id="wipeBtn" onclick="wipeAllAppData()" class="w-fit text-xs px-3 py-1.5 rounded-lg border border-red-700 text-red-300 hover:bg-red-900/40 transition">
+                                🧹 Cancella tutti i dati dell'app
+                            </button>
+                            <span class="text-[11px] text-slate-500">Snapshot, tile, archivio locale e cookie dell'app. I dati dei siti incorporati si eliminano da Impostazioni › App › SkyGuardian › Archiviazione › Cancella dati.</span>
+                        </div>
+                    </div>
+                    <div id="sgSnapPanelsBox" class="pt-4 border-t border-slate-700 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-sm font-semibold text-slate-200">Pannelli inclusi nel prossimo snapshot</h4>
+                            <span id="sgSnapPanelsCount" class="text-[11px] font-mono text-slate-400"></span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Ogni scheda che visiti resta aperta e viene salvata. Spegni quelle che non ti servono o accendi le altre (si caricano subito).</p>
+                        <div id="sgSnapPanels" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+                    </div>
+                </div>
+                <div class="space-y-5">
+                    <div id="sgThemeCard" class="sg-card bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base font-bold text-white">🎨 Temi</h3>
+                            <button type="button" onclick="SkyUI.themeReset()" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition">Ripristina predefinito</button>
+                        </div>
+                        <div id="sgThemePresets" class="flex flex-wrap gap-2"></div>
+                        <div id="sgThemeFields" class="space-y-2"></div>
+                        <p class="text-[11px] text-slate-400">I colori si applicano subito e restano salvati su questo dispositivo. Accetta esadecimale (#22d3ee) o RGB (34, 211, 238).</p>
+                    </div>
+                    <div class="sg-card bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-2">
+                        <h3 class="text-base font-bold text-white">ℹ️ App</h3>
+                        <div class="flex items-center gap-3">
+                            <div class="sg-logo w-10 h-10 rounded-xl flex items-center justify-center text-cyan-300"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" stroke-opacity="0.4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3m-4.5-4.5L12 12l-3 3"/></svg></div>
+                            <div>
+                                <div class="font-bold text-white">SkyGuardian</div>
+                                <div id="appVersion" class="text-[11px] font-mono text-slate-400"></div>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Meteo, astronomia, altimetro e tracciamento GPS per l'escursionismo e l'osservazione del cielo.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
     </div>
+
+    <nav id="sgBottomNav" class="sg-bottomnav">
+        <button type="button" class="sg-bnav" data-sg-nav="meteo"><span class="text-xl leading-none">🌦️</span><span>Meteo</span></button>
+        <button type="button" class="sg-bnav" data-sg-nav="soleluna"><span class="text-xl leading-none">☀️</span><span>Sole/Luna</span></button>
+        <button type="button" class="sg-bnav" data-sg-nav="cielo"><span class="text-xl leading-none">🔭</span><span>Cielo</span></button>
+        <button type="button" class="sg-bnav" data-sg-nav="gps"><span class="text-xl leading-none">🛰️</span><span>GPS/Alt</span></button>
+        <button type="button" class="sg-bnav" data-sg-nav="snapshot"><span class="text-xl leading-none">📦</span><span>Snapshot</span></button>
+    </nav>
 
     <script>
         let map = null;
@@ -1208,6 +1484,20 @@
         function isSectionOpen(id) {
             const el = document.getElementById(id);
             return el && el.open;
+        }
+
+        // Interfaccia a schede (ui.js): un pannello aperto ma in una scheda nascosta non usa sensori né rendering
+        function sgPaneShown(id) {
+            return !!isSectionOpen(id) && (!window.SkyUI || SkyUI.isShown(id));
+        }
+        function sgPaneVisibility(id, visible) {
+            const on = visible && !!isSectionOpen(id) && document.visibilityState !== 'hidden';
+            if (id === 'sectionEffemeridi' && ephView) ephView.setActive(on);
+            else if (id === 'sectionStarMap' && smView) smView.setActive(on);
+            else if (id === 'sectionTracking' && trkPanel && isSectionOpen(id)) trkPanel.setOpen(visible);
+            else if (id === 'sectionSatellites' && visible && isSectionOpen(id) && typeof lastFilteredPasses !== 'undefined') {
+                requestAnimationFrame(() => drawSkyRadar(lastFilteredPasses, lastRadarHighlight));
+            }
         }
 
         function handleSectionToggle(sectionId) {
@@ -1558,7 +1848,7 @@
                 else if (uvIndex >= 8 && uvIndex <= 10) { uvColor = "text-red-500"; uvTesto = "Molto Alto"; }
                 else if (uvIndex >= 11) { uvColor = "text-purple-500"; uvTesto = "Estremo"; }
 
-                let hourlyHtml = `<div class="flex space-x-3 overflow-x-auto pb-4 scrollbar-hide">`;
+                let hourlyHtml = `<div class="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide">`;
                 if (hStart !== -1) {
                     for (let i = 0; i < 24; i++) {
                         const hIdx = hStart + i; // Indice esatto nell'array orario
@@ -1579,20 +1869,20 @@
                         const dirH = getCompassDir(windDirH);
 
                         hourlyHtml += `
-                            <div class="flex flex-col items-center min-w-[100px] bg-slate-700/40 p-3 rounded-lg border border-slate-600/30 flex-shrink-0">
-                                <span class="text-sm font-bold text-slate-300 border-b border-slate-600 pb-1 mb-2 w-full text-center">${timeHour}</span>
-                                <span class="text-2xl drop-shadow h-9 flex items-center" title="${wmoH.text}">${iconH}</span>
-                                <span class="text-[12px] text-slate-300 mt-1 truncate w-full text-center" title="${wmoH.text}">${wmoH.text}</span>
+                            <div class="flex flex-col items-center min-w-[92px] bg-slate-950/70 p-2.5 rounded-xl border border-slate-700 flex-shrink-0">
+                                <span class="text-xs font-bold font-mono text-slate-300 pb-1 mb-1.5 w-full text-center border-b border-slate-700">${timeHour}</span>
+                                <span class="text-2xl h-9 flex items-center" title="${wmoH.text}">${iconH}</span>
+                                <span class="text-[11px] text-slate-400 mt-1 truncate w-full text-center" title="${wmoH.text}">${wmoH.text}</span>
 
-                                <div class="mt-2 text-center">
-                                    <span class="font-bold text-white text-base">${tempH}°</span>
-                                    <span class="text-[13px] text-slate-400 block">Percep. ${appTempH}°</span>
+                                <div class="mt-1.5 text-center">
+                                    <span class="font-bold font-mono text-white text-base">${tempH}°</span>
+                                    <span class="text-[11px] text-slate-400 block">Percep. <span class="font-mono">${appTempH}°</span></span>
                                 </div>
 
-                                <div class="mt-2 pt-2 border-t border-slate-600/50 w-full text-center space-y-1">
-                                    <div class="text-[13px] text-blue-300">💧 ${precipH} mm</div>
-                                    <div class="text-[13px] text-slate-300">💨 ${windSpdH} <span class="text-[10px]">km/h</span> ${dirH}</div>
-                                    <div class="text-[13px] text-slate-400">💦 ${humH}%</div>
+                                <div class="mt-1.5 pt-1.5 border-t border-slate-700 w-full text-center space-y-0.5 font-mono">
+                                    <div class="text-[12px] text-blue-300">💧 ${precipH} mm</div>
+                                    <div class="text-[12px] text-slate-300">💨 ${windSpdH} <span class="text-[10px]">km/h</span> ${dirH}</div>
+                                    <div class="text-[12px] text-slate-400">💦 ${humH}%</div>
                                 </div>
                             </div>
                         `;
@@ -1600,72 +1890,91 @@
                 }
                 hourlyHtml += `</div>`;
 
+                // Finestra operativa (dati orari del giorno scelto; gli snapshot più vecchi non li hanno: «—»)
+                const dayVals = key => {
+                    const arr = hStart !== -1 && data.hourly[key];
+                    if (!Array.isArray(arr)) return [];
+                    return arr.slice(hStart, hStart + 24).filter(v => typeof v === 'number' && isFinite(v));
+                };
+                const avgOf = v => v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+                const visDay = dayVals('visibility'), frzDay = dayVals('freezing_level_height'), cloudDay = dayVals('cloud_cover');
+                const visAvg = avgOf(visDay), visMin = visDay.length ? Math.min(...visDay) : null;
+                const fmtKm = m => m >= 10000 ? `${Math.round(m / 1000)} km` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+                const visLabel = m => m >= 20000 ? ['Ottima', 'text-emerald-300'] : m >= 10000 ? ['Buona', 'text-emerald-300'] : m >= 4000 ? ['Discreta', 'text-amber-300'] : m >= 1000 ? ['Scarsa', 'text-amber-400'] : ['Nebbia', 'text-red-400'];
+                const visHtml = visAvg === null ? '<span class="text-slate-500">—</span>'
+                    : `<span class="${visLabel(visAvg)[1]}">${fmtKm(visAvg)} <span class="font-sans font-normal">(${visLabel(visAvg)[0]})</span></span>`
+                      + `<span class="block text-[10px] font-normal text-slate-400">minima ${fmtKm(visMin)}</span>`;
+                const frzAvg = avgOf(frzDay);
+                const frzHtml = frzAvg === null ? '<span class="text-slate-500">—</span>'
+                    : `<span class="text-cyan-300">${Math.round(frzAvg).toLocaleString('it-IT')} m s.l.m.</span>`
+                      + `<span class="block text-[10px] font-normal text-slate-400">${Math.round(Math.min(...frzDay)).toLocaleString('it-IT')}–${Math.round(Math.max(...frzDay)).toLocaleString('it-IT')} m</span>`;
+                const cloudAvg = avgOf(cloudDay);
+                const cloudLabel = c => c < 30 ? 'Bassa' : c < 70 ? 'Media' : 'Alta';
+                const cloudHtml = cloudAvg === null ? '<span class="text-slate-500">—</span>'
+                    : `<span class="text-white">${Math.round(cloudAvg)}% <span class="font-sans font-normal">(${cloudLabel(cloudAvg)})</span></span>`;
+                const rowCls = 'flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-700';
+
                 document.getElementById('openMeteoData').innerHTML = `
-                    <div class="mb-4 text-sm text-slate-400 border-b border-slate-600 pb-4 text-center">
-                        📍 Calcolato per <strong class="text-white">${formattedDate}</strong> &middot; (${lat.toFixed(5)}, ${lon.toFixed(5)})<br>
-                        ⛰️ Altitudine: <strong class="text-white">${elevation} m s.l.m.</strong>
-
-                        <div class="mt-4 flex justify-center items-center space-x-3">
-                            <span class="text-4xl drop-shadow-md">${window.SkyWeatherIcons ? SkyWeatherIcons.svg(codeWmo, false, 52, wmoInfo.text) : wmoInfo.icon}</span>
-                            <span class="text-2xl text-white font-bold tracking-wide">${wmoInfo.text}</span>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700 flex flex-col justify-between gap-3">
+                            <div class="text-xs text-slate-400 leading-relaxed">
+                                📍 Calcolato per <strong class="text-white">${formattedDate}</strong> &middot; <span class="font-mono">(${lat.toFixed(5)}, ${lon.toFixed(5)})</span><br>
+                                ⛰️ Altitudine: <strong class="text-cyan-300 font-mono">${elevation} m s.l.m.</strong>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 shrink-0 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-4xl">${window.SkyWeatherIcons ? SkyWeatherIcons.svg(codeWmo, false, 52, wmoInfo.text) : wmoInfo.icon}</div>
+                                <div class="min-w-0">
+                                    <div class="text-2xl xl:text-[1.7rem] font-extrabold tracking-tight font-mono whitespace-nowrap"><span class="text-blue-300">❄️ ${minT}°</span> <span class="text-slate-600 font-light">/</span> <span class="text-red-400">🔥 ${maxT}°</span></div>
+                                    <div class="text-sm font-semibold text-white mt-0.5">${wmoInfo.text}</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">Percepita: <span class="font-mono text-blue-200">❄️ ${minApp}°</span> · <span class="font-mono text-red-300">🔥 ${maxApp}°</span></div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-700 text-center">
+                                <div class="p-2 rounded-xl bg-slate-950/70"><div class="text-[10px] uppercase tracking-wider text-slate-400">💧 Umidità</div><div class="text-sm font-bold font-mono text-white mt-0.5">${avgHum}%</div></div>
+                                <div class="p-2 rounded-xl bg-slate-950/70"><div class="text-[10px] uppercase tracking-wider text-slate-400">📊 Pressione</div><div class="text-sm font-bold font-mono text-white mt-0.5">${avgPress} hPa</div></div>
+                                <div class="p-2 rounded-xl bg-slate-950/70"><div class="text-[10px] uppercase tracking-wider text-slate-400">🌂 Pioggia</div><div class="text-sm font-bold font-mono text-cyan-300 mt-0.5">${probRain}%</div></div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="bg-slate-700/40 p-4 rounded-lg border border-slate-600/50 flex flex-col justify-center">
-                            <div class="flex justify-center items-center space-x-3 text-2xl font-extrabold tracking-tight">
-                                <span class="text-blue-300 drop-shadow">❄️ ${minT}°</span>
-                                <span class="text-slate-500 font-light">&middot;</span>
-                                <span class="text-red-400 drop-shadow">🔥 ${maxT}°</span>
+                        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700 flex flex-col justify-between gap-3">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Anemometria &amp; irraggiamento</div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-700"><div class="text-[10px] uppercase text-slate-400">Vento max</div><div class="text-2xl font-bold font-mono text-white mt-1">${windMax} <span class="text-xs font-normal text-slate-400">km/h</span></div></div>
+                                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-700"><div class="text-[10px] uppercase text-slate-400">Raffiche max</div><div class="text-2xl font-bold font-mono text-amber-400 mt-1">${windGusts} <span class="text-xs font-normal text-slate-400">km/h</span></div></div>
                             </div>
-                            <div class="text-center text-sm text-slate-300 mt-3 pt-2 border-t border-slate-600/50">
-                                Percepita: <span class="font-semibold text-blue-200">❄️ ${minApp}°</span> | <span class="font-semibold text-red-300">🔥 ${maxApp}°</span>
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-700/40 p-3 rounded-lg border border-slate-600/50 text-center flex flex-col justify-center">
-                            <div class="grid grid-cols-2 gap-2 mb-2 border-b border-slate-600/50 pb-2">
-                                <div class="text-sm"><span class="text-slate-400 text-[10px] uppercase tracking-wider">Vento</span><br><strong class="text-white text-base">${windMax} km/h</strong></div>
-                                <div class="text-sm"><span class="text-slate-400 text-[10px] uppercase tracking-wider">Raffiche</span><br><strong class="text-white text-base">${windGusts} km/h</strong></div>
-                            </div>
-                            <div class="flex justify-around items-center">
-                                <div class="text-sm" title="Open-Meteo indica la direzione da cui proviene il vento">
-                                    <span class="text-slate-400 text-[10px] uppercase tracking-wider">Provenienza</span><br>
-                                    <strong class="text-white">
-                                        <span class="inline-block text-lg leading-none" aria-label="Direzione verso cui va il vento" title="Direzione verso cui va il vento" style="transform: rotate(${windToDeg}deg);">↑</span>
-                                        ${windFromStr}
-                                    </strong>
+                            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-700">
+                                <div class="min-w-0" title="Open-Meteo indica la direzione da cui proviene il vento">
+                                    <div class="text-[10px] uppercase text-slate-400">Provenienza</div>
+                                    <div class="text-sm font-bold text-white mt-0.5 flex items-center gap-2">
+                                        <span class="inline-flex w-6 h-6 shrink-0 rounded-full bg-cyan-500/20 text-cyan-300 items-center justify-center text-sm" aria-label="Direzione verso cui va il vento" title="Direzione verso cui va il vento" style="transform: rotate(${windToDeg}deg);">↑</span>
+                                        <span class="font-mono">${windFromStr}</span>
+                                    </div>
                                     <span class="block text-slate-400 text-[10px] mt-1">Direzione ${windToStr}</span>
                                 </div>
-                                <div class="text-sm border-l border-slate-600/50 pl-2">
-                                    <span class="text-slate-400 text-[10px] uppercase tracking-wider">UV Index</span><br>
-                                    <strong class="${uvColor}">${uvIndex} <span class="text-xs">(${uvTesto})</span></strong>
+                                <div class="text-right border-l border-slate-700 pl-3">
+                                    <div class="text-[10px] uppercase text-slate-400">UV Index</div>
+                                    <div class="text-sm font-bold font-mono mt-0.5 ${uvColor}">${uvIndex} <span class="text-xs font-sans">(${uvTesto})</span></div>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700 flex flex-col justify-between gap-3">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Finestra operativa campo</div>
+                            <div class="space-y-2 text-xs">
+                                <div class="${rowCls}"><span class="text-slate-400">👁️ Visibilità media</span><span class="font-mono font-bold text-right">${visHtml}</span></div>
+                                <div class="${rowCls}"><span class="text-slate-400">🧊 Zero termico medio</span><span class="font-mono font-bold text-right">${frzHtml}</span></div>
+                                <div class="${rowCls}"><span class="text-slate-400">☁️ Copertura nuvolosa media</span><span class="font-mono font-bold text-right">${cloudHtml}</span></div>
+                            </div>
+                            <div class="text-[10px] text-slate-500">Medie sulle 24 ore della data scelta (Open-Meteo).</div>
+                        </div>
                     </div>
 
-                    <div class="mt-4 bg-slate-700/20 p-3 rounded-lg border border-slate-600/50">
-                        <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1">⏱️ Ora per ora</h4>
+                    <div class="mt-4 bg-slate-900 p-4 rounded-2xl border border-slate-700">
+                        <div class="flex items-center justify-between mb-3 gap-2">
+                            <h4 class="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1">⏱️ Ora per ora</h4>
+                            <span class="text-[10px] text-slate-500">Scorri →</span>
+                        </div>
                         ${hourlyHtml}
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2 mt-4 text-center">
-                        <div class="bg-slate-700/40 p-2 rounded-lg border border-slate-600/50">
-                            <div class="text-xl mb-1">💧</div>
-                            <div class="text-[11px] text-slate-300 uppercase tracking-wider">Umidità</div>
-                            <div class="font-bold text-white mt-1 text-base">${avgHum}%</div>
-                        </div>
-                        <div class="bg-slate-700/40 p-2 rounded-lg border border-slate-600/50">
-                            <div class="text-xl mb-1">📊</div>
-                            <div class="text-[11px] text-slate-300 uppercase tracking-wider">Pressione</div>
-                            <div class="font-bold text-white mt-1 text-base">${avgPress} hPa</div>
-                        </div>
-                        <div class="bg-slate-700/40 p-2 rounded-lg border border-slate-600/50">
-                            <div class="text-xl mb-1">🌂</div>
-                            <div class="text-[11px] text-slate-300 uppercase tracking-wider">Prob. pioggia</div>
-                            <div class="font-bold text-white mt-1 text-base">${probRain}%</div>
-                        </div>
                     </div>
                 `;
             } catch (error) {
@@ -2678,7 +2987,7 @@ function renderPassesTable(passes) {
         async function updateEphemeris(lat, lon, dateStr, snap) {
             try {
                 const view = await ensureEphemerisView();
-                view.setActive(isSectionOpen('sectionEffemeridi') && document.visibilityState !== 'hidden');
+                view.setActive(sgPaneShown('sectionEffemeridi') && document.visibilityState !== 'hidden');
                 view.setLocation(lat, lon, 'panel');
                 if (snap && isFinite(snap.t)) view.applyState(snap);
                 else view.setDate(dateStr);
@@ -2697,7 +3006,7 @@ function renderPassesTable(passes) {
                 if (sgFullscreenEl && sgFullscreenEl.id === 'ephStage') exitSkyFullscreen();
                 return;
             }
-            if (ephView) ephView.setActive(true);
+            if (ephView) ephView.setActive(sgPaneShown('sectionEffemeridi'));
             handleSectionToggle('sectionEffemeridi');
         }
 
@@ -2771,7 +3080,7 @@ function renderPassesTable(passes) {
         async function updateStarMap(lat, lon, dateStr, snap) {
             try {
                 const view = await ensureStarMapView();
-                view.setActive(isSectionOpen('sectionStarMap') && document.visibilityState !== 'hidden');
+                view.setActive(sgPaneShown('sectionStarMap') && document.visibilityState !== 'hidden');
                 view.setLocation(lat, lon, 'panel');
                 if (snap && isFinite(snap.t)) view.applyState(snap);
                 else view.setDate(dateStr);
@@ -2790,7 +3099,7 @@ function renderPassesTable(passes) {
                 if (sgFullscreenEl && sgFullscreenEl.id === 'smStage') exitSkyFullscreen();
                 return;
             }
-            if (smView) smView.setActive(true);
+            if (smView) smView.setActive(sgPaneShown('sectionStarMap'));
             handleSectionToggle('sectionStarMap');
         }
         function starMapUseDevice() { useDevicePosition('smStatus', ensureStarMapView); }
@@ -2804,8 +3113,8 @@ function renderPassesTable(passes) {
         // In secondo piano niente rendering, fotocamera e sensori
         document.addEventListener('visibilitychange', () => {
             const visible = document.visibilityState === 'visible';
-            if (ephView) ephView.setActive(visible && isSectionOpen('sectionEffemeridi'));
-            if (smView) smView.setActive(visible && isSectionOpen('sectionStarMap'));
+            if (ephView) ephView.setActive(visible && sgPaneShown('sectionEffemeridi'));
+            if (smView) smView.setActive(visible && sgPaneShown('sectionStarMap'));
             if (!visible && altPanel) altPanel.abort();   // misura interrotta: nessun sensore in secondo piano
             if (trkPanel) trkPanel.onVisibility(visible);  // l'anteprima si spegne; il percorso segue la scelta «background»
         });
@@ -2892,7 +3201,7 @@ function renderPassesTable(passes) {
         async function handleTrackingToggle() {
             const open = isSectionOpen('sectionTracking');
             if (open) await loadGeoid();
-            ensureTrackerPanel().setOpen(open);
+            ensureTrackerPanel().setOpen(open && sgPaneShown('sectionTracking'));
         }
         // percorso in corso dopo una riapertura dell'app: il pannello si riaggancia al servizio
         if (isNativeApp) setTimeout(() => { if (trackerPlugin()) ensureTrackerPanel(); }, 0);
@@ -3119,7 +3428,7 @@ function renderPassesTable(passes) {
 
         // ---- Open-Meteo ----
         function buildOpenMeteoUrl(lat, lon) {
-            return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,windspeed_10m_max,windgusts_10m_max,wind_direction_10m_dominant,precipitation_probability_max,uv_index_max&hourly=relative_humidity_2m,surface_pressure,temperature_2m,apparent_temperature,weathercode,precipitation,windspeed_10m,winddirection_10m&timezone=Europe%2FRome&forecast_days=16&past_days=1`;
+            return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,windspeed_10m_max,windgusts_10m_max,wind_direction_10m_dominant,precipitation_probability_max,uv_index_max&hourly=relative_humidity_2m,surface_pressure,temperature_2m,apparent_temperature,weathercode,precipitation,windspeed_10m,winddirection_10m,visibility,freezing_level_height,cloud_cover&timezone=Europe%2FRome&forecast_days=16&past_days=1`;
         }
 
         async function fetchOpenMeteoNetwork(lat, lon) {
@@ -3548,7 +3857,7 @@ function renderPassesTable(passes) {
                 : s.webArchive ? 'archivio web parziale e indipendente' : 'cache WebView condivisa (snapshot precedente)';
             el.innerHTML = `<span>📦 Stai consultando lo snapshot <strong>[${esc(SkySnapshot.labelFor(s))}]</strong> · scade tra ${SkySnapshot.formatRemaining(SkySnapshot.remainingMs(s))} · ${webMode}</span>`
                 + `<span id="snapshotWebFaultNotice" class="hidden w-full text-xs text-amber-200"></span>`
-                + `<button onclick="updateDashboard()" class="px-3 py-1 rounded bg-amber-700 hover:bg-amber-600 text-white font-semibold text-xs">Esci dallo snapshot</button>`;
+                + `<button onclick="updateDashboard()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Esci dallo snapshot</button>`;
         }
 
         function stopSnapshotFaultMonitor() {

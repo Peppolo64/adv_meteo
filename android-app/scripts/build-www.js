@@ -46,9 +46,11 @@ for (const [from, to] of replacements) html = replaceOnce(html, from, to);
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, html);
-for (const name of ['snapshot.js', 'tilestore.js', 'ephemeris.js', 'starmap.js', 'skydata.js', 'altimeter.js', 'geoid.js', 'tracker.js', 'weathericons.js', 'livealt.js']) {
+for (const name of ['sg-theme.js', 'ui.js', 'snapshot.js', 'tilestore.js', 'ephemeris.js', 'starmap.js', 'skydata.js', 'altimeter.js', 'geoid.js', 'tracker.js', 'weathericons.js', 'livealt.js']) {
   fs.copyFileSync(path.join(repoRoot, name), path.join(appRoot, 'www', name));
 }
+// carattere monospaziato dei dati (JetBrains Mono, licenza OFL)
+fs.cpSync(path.join(repoRoot, 'fonts'), path.join(appRoot, 'www', 'fonts'), { recursive: true });
 // versione con il numero di build (GitHub Actions)
 const build = process.env.GITHUB_RUN_NUMBER;
 fs.writeFileSync(path.join(appRoot, 'www', 'version.js'),

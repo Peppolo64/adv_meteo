@@ -26,6 +26,10 @@ for (const localPath of [
   'tracker.js',
   'weathericons.js',
   'livealt.js',
+  'sg-theme.js',
+  'ui.js',
+  'fonts/jetbrains-mono-latin-400-normal.woff2',
+  'fonts/jetbrains-mono-latin-700-normal.woff2',
   'version.js',
   'vendor/three.min.js',
 ]) {
@@ -240,7 +244,7 @@ assert(wearManifest.includes('android:allowBackup="false"'), 'i dati snapshot su
 const wearGradle = fs.readFileSync(path.join(root, 'android', 'wear', 'build.gradle'), 'utf8');
 assert(wearGradle.includes("java.srcDirs += '../app/src/main/java'"), 'Wear OS deve riutilizzare i plugin nativi dell’app Android');
 assert(
-  html.includes('html.wear-app .max-w-7xl > #sectionCommerciali'),
+  html.includes('html.wear-app #sectionCommerciali') && html.includes('html.wear-app .sg-pane:not([data-pane="sectionOpenMeteo"]):not([data-pane="sectionSoleLuna"])'),
   'la UI watch deve nascondere i pannelli non richiesti'
 );
 assert(html.includes('html.wear-app #snapshotControls'), 'gli snapshot devono avere un layout ottimizzato per il watch');
