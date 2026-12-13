@@ -61,6 +61,7 @@
     <script src="weathericons.js"></script>
     <script src="livealt.js"></script>
     <script src="ui.js"></script>
+    <script src="sg-themes-ui.js"></script>
 
     <style>
         html:not(.native-app) #snapshotModeBanner,
@@ -1178,7 +1179,7 @@
                             <button id="wipeBtn" onclick="wipeAllAppData()" class="w-fit text-xs px-3 py-1.5 rounded-lg border border-red-700 text-red-300 hover:bg-red-900/40 transition">
                                 🧹 Cancella tutti i dati dell'app
                             </button>
-                            <span class="text-[11px] text-slate-500">Snapshot, tile, archivio locale e cookie dell'app. I dati dei siti incorporati si eliminano da Impostazioni › App › SkyGuardian › Archiviazione › Cancella dati.</span>
+                            <span class="text-[11px] text-slate-500">Snapshot, tile, archivio locale e cookie dell'app (i temi grafici salvati restano). I dati dei siti incorporati si eliminano da Impostazioni › App › SkyGuardian › Archiviazione › Cancella dati.</span>
                         </div>
                     </div>
                     <div id="sgSnapPanelsBox" class="pt-4 border-t border-slate-700 space-y-2">
@@ -1192,13 +1193,28 @@
                 </div>
                 <div class="space-y-5">
                     <div id="sgThemeCard" class="sg-card bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="text-base font-bold text-white">🎨 Temi</h3>
-                            <button type="button" onclick="SkyUI.themeReset()" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition">Ripristina predefinito</button>
+                            <div class="flex gap-1.5">
+                                <button type="button" data-sg-theme-act="export" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition">⬆️ Esporta</button>
+                                <button type="button" data-sg-theme-act="import" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition">⬇️ Importa</button>
+                            </div>
                         </div>
-                        <div id="sgThemePresets" class="flex flex-wrap gap-2"></div>
-                        <div id="sgThemeFields" class="space-y-2"></div>
-                        <p class="text-[11px] text-slate-400">I colori si applicano subito e restano salvati su questo dispositivo. Accetta esadecimale (#22d3ee) o RGB (34, 211, 238).</p>
+                        <div id="sgThemeIO" class="hidden space-y-2 p-3 rounded-xl bg-slate-900 border border-slate-700"></div>
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Preset</div>
+                            <div id="sgThemePresets" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">I miei temi</div>
+                            <div id="sgThemeSaved" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                        </div>
+                        <div class="pt-3 border-t border-slate-700 space-y-3">
+                            <div id="sgThemeEditHead" class="flex flex-wrap items-center gap-2"></div>
+                            <div id="sgThemeMsg" class="text-[11px] text-slate-400 min-h-[1em]"></div>
+                            <div id="sgThemeFields" class="space-y-2"></div>
+                            <p class="text-[11px] text-slate-400">I colori si vedono subito. Accetta esadecimale (#22d3ee) o RGB (34, 211, 238). I temi restano su questo dispositivo anche dopo «Cancella tutti i dati dell'app»; per portarli dall'app al sito (o viceversa) usa Esporta / Importa.</p>
+                        </div>
                     </div>
                     <div class="sg-card bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-2">
                         <h3 class="text-base font-bold text-white">ℹ️ App</h3>
@@ -4066,7 +4082,13 @@ function renderPassesTable(passes) {
                     console.error('Errore cancellazione cache WebView:', e);
                     setSnapshotStatus(`⚠️ Cache WebView non cancellata: ${e.message}`);
                 }
-                try { localStorage.clear(); } catch (e) {}
+                try {
+                    // i temi grafici salvati restano (scelta dell'utente): tutto il resto viene cancellato
+                    const keep = {};
+                    (window.SkyTheme ? SkyTheme.PROTECTED_KEYS : []).forEach(k => { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; });
+                    localStorage.clear();
+                    Object.keys(keep).forEach(k => localStorage.setItem(k, keep[k]));
+                } catch (e) {}
                 try { sessionStorage.clear(); } catch (e) {}
                 try {
                     if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); }

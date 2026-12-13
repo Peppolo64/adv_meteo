@@ -201,80 +201,6 @@
         if (d.open) visited.add(b.dataset.sgSnap);
     }
 
-    // ---------------- temi ----------------
-    function parseColor(v) {
-        v = String(v || '').trim();
-        const T = window.SkyTheme;
-        if (T.parseHex(v)) return T.toHex(T.parseHex(v));
-        const m = /^(?:rgb\s*\()?\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i.exec(v);
-        if (m) {
-            const rgb = [m[1], m[2], m[3]].map(Number);
-            if (rgb.every(x => x >= 0 && x <= 255)) return T.toHex(rgb);
-        }
-        return null;
-    }
-    function renderTheme() {
-        const T = window.SkyTheme;
-        const fields = $('sgThemeFields'), presets = $('sgThemePresets');
-        if (!T || !fields || !presets) return;
-        const cur = T.load();
-        presets.innerHTML = Object.keys(T.PRESETS).map(k => {
-            const p = T.PRESETS[k];
-            const active = T.FIELDS.every(f => p.colors[f.key].toLowerCase() === cur[f.key].toLowerCase());
-            return `<button type="button" data-sg-preset="${k}" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition ${active ? 'border-cyan-400 text-cyan-200 bg-cyan-500/10' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">`
-                + `<span class="inline-flex rounded-md overflow-hidden border border-slate-600"><span style="background:${p.colors.bg}" class="w-3 h-4"></span><span style="background:${p.colors.card}" class="w-3 h-4"></span><span style="background:${p.colors.accent}" class="w-3 h-4"></span></span>${esc(p.name)}</button>`;
-        }).join('');
-        fields.innerHTML = T.FIELDS.map(f => {
-            const hex = cur[f.key];
-            const rgb = T.parseHex(hex).join(', ');
-            return `<div class="flex items-center gap-3" data-sg-field="${f.key}">`
-                + `<input type="color" class="sg-swatch cursor-pointer bg-transparent" value="${hex}" aria-label="${esc(f.label)}">`
-                + `<div class="min-w-0 flex-1"><div class="text-sm text-slate-100">${esc(f.label)}</div><div class="text-[10px] text-slate-500 truncate">${esc(f.hint)}</div></div>`
-                + `<input type="text" class="sg-hex w-[5.6rem] px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-100 focus:border-cyan-400 focus:outline-none" value="${hex}" spellcheck="false" aria-label="${esc(f.label)} esadecimale">`
-                + `<input type="text" class="sg-rgb w-[7.2rem] px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-100 focus:border-cyan-400 focus:outline-none hidden sm:block" value="${rgb}" spellcheck="false" aria-label="${esc(f.label)} RGB">`
-                + `</div>`;
-        }).join('');
-    }
-    function setThemeColor(key, hex) {
-        const T = window.SkyTheme;
-        const cur = T.load();
-        cur[key] = hex;
-        T.save(cur);
-        T.apply(cur);
-    }
-    function onThemeInput(e) {
-        const row = e.target.closest('[data-sg-field]');
-        if (!row) return;
-        const key = row.dataset.sgField;
-        const hex = parseColor(e.target.value);
-        const final = e.type === 'change';
-        if (!hex) {
-            if (final) e.target.classList.add('border-red-500');
-            return;
-        }
-        e.target.classList.remove('border-red-500');
-        setThemeColor(key, hex);
-        const T = window.SkyTheme;
-        row.querySelector('.sg-swatch').value = hex;
-        if (e.target.classList.contains('sg-swatch') || final) row.querySelector('.sg-hex').value = hex;
-        if (!e.target.classList.contains('sg-rgb') || final) row.querySelector('.sg-rgb').value = T.parseHex(hex).join(', ');
-        if (final) renderTheme();
-    }
-    function onPresetClick(e) {
-        const b = e.target.closest('[data-sg-preset]');
-        if (!b) return;
-        const T = window.SkyTheme;
-        const p = T.PRESETS[b.dataset.sgPreset];
-        T.save(p.colors);
-        T.apply(p.colors);
-        renderTheme();
-    }
-    function themeReset() {
-        if (!window.SkyTheme) return;
-        window.SkyTheme.reset();
-        renderTheme();
-    }
-
     // ---------------- avvio ----------------
     function init() {
         const v = window.SKY_VERSION ? `v${window.SKY_VERSION}${window.SKY_BUILD ? '.' + window.SKY_BUILD : ''}` : '';
@@ -300,12 +226,8 @@
         if (upd && cp) upd.addEventListener('click', () => { if (window.innerWidth < NARROW && !root.classList.contains('wear-app')) setTimeout(() => { cp.open = false; updateContext(); }, 0); });
         updateContext();
 
-        // temi
-        renderTheme();
-        const tf = $('sgThemeFields');
-        if (tf) { tf.addEventListener('input', onThemeInput); tf.addEventListener('change', onThemeInput); }
-        const tp = $('sgThemePresets');
-        if (tp) tp.addEventListener('click', onPresetClick);
+        // temi (sg-themes-ui.js)
+        if (window.SkyThemesUI) window.SkyThemesUI.init();
 
         if (root.classList.contains('wear-app')) return;   // Wear OS: fisarmonica come prima
 
@@ -337,7 +259,7 @@
         ready = true;
     }
 
-    window.SkyUI = { show, showModule, isShown, reopen, themeReset, updateNet, updateContext, renderSnapPanels };
+    window.SkyUI = { show, showModule, isShown, reopen, updateNet, updateContext, renderSnapPanels };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
     else init();
 })();

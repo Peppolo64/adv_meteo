@@ -105,6 +105,59 @@
     function save(colors) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitize(colors))); } catch (e) { /* solo per questa sessione */ }
     }
+    // ---------- temi salvati dall'utente (su questo dispositivo/browser) ----------
+    const SAVED_KEY = 'sg-themes-saved-v1';
+    const ACTIVE_KEY = 'sg-theme-active-v1';
+    const MAX_SAVED = 30;
+    const CODE_PREFIX = 'SKYGUARDIAN-TEMI:';
+    const newId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    function listSaved() {
+        try {
+            const arr = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+            return Array.isArray(arr) ? arr.filter(t => t && cleanName(t.name))
+                .map(t => ({ id: typeof t.id === 'string' && t.id ? t.id : newId(), name: cleanName(t.name), colors: sanitize(t.colors) })) : [];
+        } catch (e) { return []; }
+    }
+    function writeSaved(arr) {
+        try { localStorage.setItem(SAVED_KEY, JSON.stringify(arr.map(t => ({ id: t.id, name: t.name, colors: sanitize(t.colors) })))); return true; } catch (e) { return false; }
+    }
+    function uniqueName(name, arr, exceptId) {
+        name = cleanName(name) || 'Tema';
+        const taken = n => arr.some(t => t.id !== exceptId && t.name.toLowerCase() === n.toLowerCase());
+        if (!taken(name)) return name;
+        for (let i = 2; ; i++) { const n = cleanName(`${name.slice(0, 34)} (${i})`); if (!taken(n)) return n; }
+    }
+    /** Tema attivo: { kind: 'preset' | 'saved', id } oppure null (colori personalizzati non salvati) */
+    function getActive() {
+        try { const a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); return a && (a.kind === 'preset' || a.kind === 'saved') && a.id ? a : null; } catch (e) { return null; }
+    }
+    function setActive(a) {
+        try { if (a) localStorage.setItem(ACTIVE_KEY, JSON.stringify({ kind: a.kind, id: a.id })); else localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* ignora */ }
+    }
+    /** Codice di esportazione (testo) con i temi indicati */
+    function exportCode(themes) {
+        const json = JSON.stringify({ v: 1, themes: themes.map(t => ({ name: t.name, colors: sanitize(t.colors) })) });
+        return CODE_PREFIX + btoa(unescape(encodeURIComponent(json)));
+    }
+    /** Legge un codice o un file esportato: ritorna [{name, colors}] o lancia un errore leggibile */
+    function parseImport(text) {
+        text = String(text || '').trim();
+        let json = text;
+        if (text.startsWith(CODE_PREFIX)) {
+            try { json = decodeURIComponent(escape(atob(text.slice(CODE_PREFIX.length).replace(/\s+/g, '')))); } catch (e) { throw new Error('codice non valido o incompleto'); }
+        }
+        let data;
+        try { data = JSON.parse(json); } catch (e) { throw new Error('non è un codice o un file di temi SkyGuardian'); }
+        const arr = Array.isArray(data) ? data : data && Array.isArray(data.themes) ? data.themes : null;
+        if (!arr) throw new Error('nessun tema trovato');
+        const out = arr.filter(t => t && cleanName(t.name) && t.colors && typeof t.colors === 'object')
+            .map(t => ({ name: cleanName(t.name), colors: sanitize(t.colors) }));
+        if (!out.length) throw new Error('nessun tema valido');
+        return out;
+    }
+    const PROTECTED_KEYS = [STORAGE_KEY, SAVED_KEY, ACTIVE_KEY];
+
     function reset() {
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignora */ }
         apply(DEFAULT);
@@ -143,5 +196,5 @@
         },
     };
 
-    return { STORAGE_KEY, FIELDS, PRESETS, DEFAULT, parseHex, toHex, variables, cssText, sanitize, load, save, reset, apply, tailwindConfig };
+    return { STORAGE_KEY, SAVED_KEY, ACTIVE_KEY, MAX_SAVED, PROTECTED_KEYS, newId, cleanName, listSaved, writeSaved, uniqueName, getActive, setActive, exportCode, parseImport, FIELDS, PRESETS, DEFAULT, parseHex, toHex, variables, cssText, sanitize, load, save, reset, apply, tailwindConfig };
 });

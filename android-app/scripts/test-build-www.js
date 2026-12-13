@@ -28,6 +28,7 @@ for (const localPath of [
   'livealt.js',
   'sg-theme.js',
   'ui.js',
+  'sg-themes-ui.js',
   'fonts/jetbrains-mono-latin-400-normal.woff2',
   'fonts/jetbrains-mono-latin-700-normal.woff2',
   'version.js',
