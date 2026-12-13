@@ -2,6 +2,12 @@
 
 `index.html` è l'unica sorgente della pagina: viene pubblicata da Vercel e usata anche per creare l'APK. La build Android genera `android-app/www/index.html` partendo da questo file, sostituendo le CDN con copie locali delle librerie. I moduli `snapshot.js` e `tilestore.js` sono condivisi; i controlli e la modalità snapshot vengono attivati solo nell'app Capacitor.
 
+## Interfaccia (v3)
+
+Interfaccia OLED a **moduli e sotto-schede** (`ui.js`): Meteo, Sole & Luna, Cielo, Altimetro & GPS, Snapshot & App. Su desktop i moduli sono nella barra laterale, su telefono nella barra in basso. La **barra del contesto osservativo** (ex Pannello di Controllo: località, ricerca, coordinate, «📍 Usa coordinate dispositivo», data, mappa, Aggiorna) resta in alto; su telefono si richiude in una riga dopo «Aggiorna». I pannelli sono gli stessi `<details>` di prima: una scheda visitata si apre e resta aperta, quindi entra negli snapshot; nella pagina **Snapshot & App** gli interruttori scelgono quali pannelli salvare. Le schede nascoste fermano fotocamera, sensori e rendering 3D (la registrazione GPS continua). L'indicatore Online/Offline/Snapshot mostra lo stato reale della rete. Collegamento diretto a un modulo: `index.html#modulo=cielo`.
+
+**Temi**: i colori Tailwind (slate, blu/ciano, ambra, smeraldo, rosso) puntano a variabili CSS definite da `sg-theme.js`, condiviso con la build dell'app (`android-app/tailwind.config.js`). Dalla pagina Snapshot & App si modificano 11 colori (esadecimale o RGB) o si sceglie un preset; la scelta resta salvata sul dispositivo. I numeri usano JetBrains Mono (`fonts/`, licenza OFL), il resto il carattere di sistema. Wear OS mantiene la fisarmonica con Open-Meteo e Sole e Luna.
+
 ## Effemeridi 3D
 
 Pannello in fondo alla dashboard (`ephemeris.js`, grafica con Three.js 0.149). Mostra la sfera celeste completa con griglia azimutale per le coordinate del Pannello di Controllo, oppure per la posizione del dispositivo (tasto «Usa coordinate dispositivo», vale solo per questo pannello fino al prossimo «Aggiorna»).
@@ -104,7 +110,7 @@ Icone disegnate (`weathericons.js`) al posto delle emoji, uguali su ogni telefon
 
 ## Versione
 
-Unica fonte: `version.js` (`window.SKY_VERSION = 'MAGGIORE.MINORE.CORREZIONE'`). Il workflow aggiunge il numero di build come quarto numero: l'APK si chiama `SkyGuardian-v2.4.0.32.apk` (`versionName` «2.4.0.32», `versionCode` crescente) e la versione è visibile in fondo al Pannello di Controllo. Il sito mostra solo i primi tre numeri.
+Unica fonte: `version.js` (`window.SKY_VERSION = 'MAGGIORE.MINORE.CORREZIONE'`). Il workflow aggiunge il numero di build come quarto numero: l'APK si chiama `SkyGuardian-v2.4.0.32.apk` (`versionName` «2.4.0.32», `versionCode` crescente) e la versione è visibile nella barra laterale e nella pagina Snapshot & App. Il sito mostra solo i primi tre numeri.
 
 ## Aggiornare l'APK senza disinstallare
 
@@ -152,21 +158,9 @@ cd android
 
 Il file generato è `android-app/android/wear/build/outputs/apk/debug/wear-debug.apk`. Per installarlo sul watch si può usare ADB tramite Wi-Fi/debug wireless oppure l'installazione di app da Galaxy Wearable.
 
-### Icona Android
+### Icona Android e schermata di avvio
 
-Il manifest Android usa `@mipmap/ic_launcher` e `@mipmap/ic_launcher_round` (`android-app/android/app/src/main/AndroidManifest.xml`). Le risorse launcher si trovano in `android-app/android/app/src/main/res/`: le versioni adattive da Android 8 in poi sono definite da `mipmap-anydpi-v26/ic_launcher.xml` e `ic_launcher_round.xml`, che combinano un foreground con lo sfondo `@color/ic_launcher_background`.
-
-Per personalizzare l'icona, sostituisci le immagini PNG `ic_launcher_foreground.png` nelle cartelle `mipmap-*` e, per i dispositivi/versioni che usano le icone legacy, anche `ic_launcher.png` e `ic_launcher_round.png`:
-
-| Cartella | Icona legacy/quadrata e round | Foreground adattiva |
-| --- | ---: | ---: |
-| `mipmap-mdpi` | 48 × 48 px | 108 × 108 px |
-| `mipmap-hdpi` | 72 × 72 px | 162 × 162 px |
-| `mipmap-xhdpi` | 96 × 96 px | 216 × 216 px |
-| `mipmap-xxhdpi` | 144 × 144 px | 324 × 324 px |
-| `mipmap-xxxhdpi` | 192 × 192 px | 432 × 432 px |
-
-Usa PNG RGBA quadrati. Per l'icona adattiva il foreground dovrebbe avere trasparenza e il simbolo importante va mantenuto nella zona centrale sicura (circa 72 × 72 dp su una tela da 108 × 108 dp); Android applica maschere diverse (cerchio, squircle, ecc.), quindi evita dettagli vicino ai bordi. Lo sfondo si può cambiare in `res/values/ic_launcher_background.xml`. Aggiorna tutte le densità: non è sufficiente sostituire una sola immagine.
+L'icona (telefono e Wear OS) e la schermata di avvio nascono da **un solo file**: `android-app/icon/icon.png` (PNG quadrato, consigliato 1024×1024). Per cambiarla basta caricare su GitHub un nuovo `icon.png` in quella cartella (istruzioni in `android-app/icon/README.md`): la build esegue `node scripts/build-icons.js` (in locale `npm run icons`) e rigenera `mipmap-*` (normale, rotonda, adattiva con il disegno nella zona sicura centrale), il colore di fondo adattivo e gli `splash.png` neri. Da Android 12 la schermata di avvio di sistema è nera con l'icona (`styles.xml`, `windowSplashScreenBackground`).
 
 ### Archivio web negli snapshot Android
 

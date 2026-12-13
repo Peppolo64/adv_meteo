@@ -40,7 +40,7 @@ final class WidgetMap {
     static Bitmap render(Context ctx, List<double[]> pts, List<Integer> segmentStarts, int wPx, int hPx, float density) {
         Bitmap bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.RGB_565);
         Canvas c = new Canvas(bmp);
-        c.drawColor(Color.rgb(15, 23, 42));
+        c.drawColor(Color.rgb(6, 9, 15));
         if (pts.isEmpty()) return bmp;
         double minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
         for (double[] p : pts) { minLat = Math.min(minLat, p[0]); maxLat = Math.max(maxLat, p[0]); minLon = Math.min(minLon, p[1]); maxLon = Math.max(maxLon, p[1]); }
@@ -70,7 +70,7 @@ final class WidgetMap {
         }
         // velo scuro per leggere la traccia (stile dell'app)
         Paint veil = new Paint();
-        veil.setColor(Color.argb(any ? 70 : 0, 15, 23, 42));
+        veil.setColor(Color.argb(any ? 70 : 0, 0, 0, 0));
         c.drawRect(0, 0, w, h, veil);
 
         Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -82,9 +82,9 @@ final class WidgetMap {
             float x = (float) (worldX(pts.get(i)[1], z) - left), y = (float) (worldY(pts.get(i)[0], z) - top);
             if (i == 0 || segmentStarts.contains(i)) path.moveTo(x, y); else path.lineTo(x, y);
         }
-        line.setStrokeWidth(6); line.setColor(Color.argb(200, 15, 23, 42));
+        line.setStrokeWidth(6); line.setColor(Color.argb(200, 0, 0, 0));
         c.drawPath(path, line);
-        line.setStrokeWidth(3.5f); line.setColor(Color.rgb(59, 130, 246));
+        line.setStrokeWidth(3.5f); line.setColor(Color.rgb(34, 211, 238));
         c.drawPath(path, line);
         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
         double[] a = pts.get(0), b = pts.get(pts.size() - 1);

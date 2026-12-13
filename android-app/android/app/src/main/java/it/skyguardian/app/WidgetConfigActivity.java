@@ -47,7 +47,7 @@ import java.util.Locale;
  * ogni giorno alle HH:MM, opacità dello sfondo; per l'Altitudine la durata della misura al tocco.
  */
 public class WidgetConfigActivity extends Activity {
-    private static final int BG = Color.rgb(15, 23, 42), CARD = Color.rgb(30, 41, 59), TEXT = Color.rgb(226, 232, 240), MUTED = Color.rgb(148, 163, 184);
+    private static final int BG = Color.rgb(0, 0, 0), CARD = Color.rgb(12, 17, 27), TEXT = Color.rgb(226, 232, 240), MUTED = Color.rgb(148, 163, 184);
     private int id = AppWidgetManager.INVALID_APPWIDGET_ID;
     private String provider = "";
     private String place = "";
@@ -111,14 +111,14 @@ public class WidgetConfigActivity extends Activity {
             q.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
             q.setOnEditorActionListener((v, a, e) -> { search(q.getText().toString()); return true; });
             row.addView(q, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            Button go = button("Cerca", Color.rgb(37, 99, 235));
+            Button go = button("Cerca", Color.rgb(8, 145, 178));
             go.setOnClickListener(v -> search(q.getText().toString()));
             row.addView(go);
             c.addView(row);
             results = new LinearLayout(this);
             results.setOrientation(LinearLayout.VERTICAL);
             c.addView(results);
-            Button here = button("📍 Usa la posizione attuale (una volta)", Color.rgb(51, 65, 85));
+            Button here = button("📍 Usa la posizione attuale (una volta)", Color.rgb(26, 36, 54));
             here.setOnClickListener(v -> currentPosition());
             c.addView(here);
             c.addView(text("La posizione è letta solo ora: il widget non usa il GPS.", 12, MUTED, false));
@@ -129,7 +129,7 @@ public class WidgetConfigActivity extends Activity {
             g.addView(tap); g.addView(day);
             (daily ? day : tap).setChecked(true);
             u.addView(g);
-            timeBtn = button("", Color.rgb(51, 65, 85));
+            timeBtn = button("", Color.rgb(26, 36, 54));
             updateTimeLabel();
             timeBtn.setOnClickListener(v -> new TimePickerDialog(this, (tp, h, m) -> { hour = h; minute = m; updateTimeLabel(); }, hour, minute, true).show());
             timeBtn.setEnabled(daily);
@@ -226,12 +226,12 @@ public class WidgetConfigActivity extends Activity {
         if (gps) t.append("Per la registrazione lunga imposta anche la batteria di SkyGuardian su «Nessuna restrizione».");
         c.addView(text(t.toString().trim(), 12, MUTED, false));
         if (!gps) {
-            Button b = button("Apri «Avvio automatico»", Color.rgb(51, 65, 85));
+            Button b = button("Apri «Avvio automatico»", Color.rgb(26, 36, 54));
             b.setOnClickListener(v -> openAutostart(o));
             c.addView(b);
         }
         if (gps && o.equals("xiaomi")) {
-            Button b = button("Apri le autorizzazioni di SkyGuardian", Color.rgb(51, 65, 85));
+            Button b = button("Apri le autorizzazioni di SkyGuardian", Color.rgb(26, 36, 54));
             b.setOnClickListener(v -> {
                 if (!tryStart(new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName()))) openAppDetails();
             });

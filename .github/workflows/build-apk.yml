@@ -38,6 +38,9 @@ jobs:
           npx cap sync android
           node scripts/build-wear.js
 
+      - name: Icona e schermata di avvio (da icon/icon.png)
+        run: node scripts/build-icons.js
+
       - name: Rafforza il manifest (niente backup, niente traffico in chiaro)
         run: node scripts/harden-manifest.js
 

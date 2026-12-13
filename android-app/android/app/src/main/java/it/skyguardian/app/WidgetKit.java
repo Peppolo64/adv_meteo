@@ -26,7 +26,7 @@ import java.util.TimeZone;
 /** Mattoncini comuni dei widget: contenitore, testi, righe, immagini, pulsanti, dimensioni e intent. */
 final class WidgetKit {
     static final int WHITE = 0xFFFFFFFF, TEXT = 0xFFE2E8F0, SOFT = 0xFFCBD5E1, MUTED = 0xFF94A3B8, DIM = 0xFF64748B,
-        AMBER = 0xFFFBBF24, ORANGE = 0xFFFDBA74, BLUE = 0xFF93C5FD, SKY = 0xFF7DD3FC, EMERALD = 0xFF6EE7B7, RED = 0xFFFCA5A5, YELLOW = 0xFFFDE047, INDIGO = 0xFFA5B4FC;
+        AMBER = 0xFFFBBF24, ORANGE = 0xFFFDBA74, BLUE = 0xFF67E8F9, SKY = 0xFF22D3EE, EMERALD = 0xFF6EE7B7, RED = 0xFFFCA5A5, YELLOW = 0xFFFDE047, INDIGO = 0xFFA5B4FC;
 
     static final String ACTION_REFRESH = "it.skyguardian.app.widget.REFRESH";
     static final String ACTION_DAILY = "it.skyguardian.app.widget.DAILY";
