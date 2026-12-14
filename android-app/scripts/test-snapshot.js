@@ -177,6 +177,17 @@ async function ok(name, fn) { await fn(); n++; console.log('ok -', name); }
         assert.strictEqual(Tiles.lon2x(-180, 5), 0);
     });
 
+    await ok('updateSection: aggiorna la sezione senza cambiare scadenza', () => {
+        const st = fakeStorage(); const S = Snap.create({ storage: st, now: clock });
+        const sn = S.save({ lat: 38, lon: 13, sections: { sectionAltimetro: { grid: { a: 1 }, extraGrids: [{}], settings: { n: 9 } } } });
+        assert.strictEqual(S.updateSection(sn.id, 'sectionAltimetro', { grid: { a: 2 }, settings: { n: 9 } }), true);
+        const u = S.get(sn.id);
+        assert.strictEqual(u.sections.sectionAltimetro.grid.a, 2);
+        assert.strictEqual(u.sections.sectionAltimetro.extraGrids, undefined);
+        assert.strictEqual(u.expiresAt, sn.expiresAt);
+        assert.strictEqual(S.updateSection('nope', 'sectionAltimetro', {}), false);
+    });
+
     await ok('tileUrl sostituisce z/x/y', () => {
         assert.strictEqual(Tiles.tileUrl('https://a/{z}/{x}/{y}.png', { z: 3, x: 4, y: 5 }), 'https://a/3/4/5.png');
         assert.strictEqual(Tiles.tileUrl('https://a/{z}/{y}/{x}', { z: 3, x: 4, y: 5 }), 'https://a/3/5/4');

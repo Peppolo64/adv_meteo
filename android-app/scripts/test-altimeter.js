@@ -139,4 +139,25 @@ ok('formati delle coordinate', () => {
     assert.strictEqual(C.roundSigma(0.4), 1); assert.strictEqual(C.roundSigma(4.2), 5); assert.strictEqual(C.roundSigma(10.1), 12);
 });
 
+const AL = require(path.join(www, 'altimeter.js'));
+
+ok('impostazioni mappa QNH: normalizzazione e stima', () => {
+    const d = AL.qnhSettings(null);
+    assert.deepStrictEqual([d.radiusKm, d.n, d.hoursAhead, d.pastH, d.stepH, d.models.join()], [100, 9, 48, 0, 1, 'best_match']);
+    const x = AL.qnhSettings({ radiusKm: 77, n: 13, models: ['gfs_seamless', 'x', 'gfs_seamless'], stepH: 3, model: false });
+    assert.deepStrictEqual([x.radiusKm, x.n, x.stepH, x.model, x.models.join()], [100, 13, 3, false, 'gfs_seamless']);
+    const e = AL.qnhEstimate({ n: 13, models: ['best_match', 'ecmwf_ifs025'] });
+    assert.strictEqual(e.points, 169); assert.strictEqual(e.requests, 2 * 2 + 1);
+    assert.ok(AL.qnhEstimate({ n: 5, stepH: 6 }).kb < AL.qnhEstimate({}).kb / 10);
+});
+
+ok('griglia QNH con passo orario di 3 h: interpolazione nel tempo', () => {
+    const t0 = Date.UTC(2026, 0, 1, 0), H = 3600000;
+    const g = { lat0: 40, lon0: 10, dLat: 0.5, dLon: 0.5, n: 2, stepH: 3, fetchedAt: t0, times: [t0, t0 + 3 * H, t0 + 6 * H],
+        p: [0, 1, 2, 3].map(() => [1000, 1006, 1012]), t: [0, 1, 2, 3].map(() => [10, 10, 10]), elev: [0, 0, 0, 0] };
+    const v = AL.calc.interpolateQnhGrid(g, 40.2, 10.2, t0 + 4.5 * H);
+    near(v.qnh, 1009, 1e-6, 'a metà tra 3 h e 6 h');
+    assert.ok(AL.calc.interpolateQnhGrid(g, 40.2, 10.2, t0 + 7 * H) === null);
+});
+
 console.log(`\n${n} test superati`);

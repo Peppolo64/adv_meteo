@@ -128,6 +128,21 @@
             return true;
         }
 
+        // Sostituisce i dati di una sezione di uno snapshot esistente (scadenza e id invariati).
+        function updateSection(id, key, data) {
+            const all = load();
+            const s = all[id];
+            if (!s || !s.sections || !s.sections[key] || s.expiresAt <= now()) return false;
+            const prev = s.sections[key];
+            s.sections[key] = Object.assign({}, prev, { grid: undefined, extraGrids: undefined, metars: undefined }, data);
+            try { persist(all); } catch (err) {
+                const e = new Error('Spazio di archiviazione insufficiente per lo snapshot');
+                e.code = 'QUOTA';
+                throw e;
+            }
+            return true;
+        }
+
         function removeOldest() {
             const o = oldest();
             if (!o) return null;
@@ -185,7 +200,7 @@
         // Id riservato in anticipo: serve a salvare le tile (IndexedDB) prima di registrare lo snapshot.
         function reserveId() { return newId(now()); }
 
-        return { TTL_MS, MAX_SNAPSHOTS, newId: reserveId, purge, list, get, save, remove, removeOldest, oldest, isFull,
+        return { TTL_MS, MAX_SNAPSHOTS, newId: reserveId, purge, list, get, save, updateSection, remove, removeOldest, oldest, isFull,
                  clear, ids, findNear, remainingMs, formatRemaining, shortStamp, labelFor, sizeBytes };
     }
 

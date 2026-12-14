@@ -1182,6 +1182,23 @@
                             <span class="text-[11px] text-slate-500">Snapshot, tile, archivio locale e cookie dell'app (i temi grafici salvati restano). I dati dei siti incorporati si eliminano da Impostazioni › App › SkyGuardian › Archiviazione › Cancella dati.</span>
                         </div>
                     </div>
+                    <div id="sgQnhBox" class="pt-4 border-t border-slate-700 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-sm font-semibold text-slate-200">🧭 Mappa QNH negli snapshot</h4>
+                            <button type="button" id="sgQnhReset" class="text-[11px] px-2 py-1 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 transition">Ripristina</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Vale per altimetro e GPS offline (pannello «Posizione e altitudine» aperto). Le scelte sono salvate come predefinite e si applicano al prossimo snapshot; ogni snapshot conserva le proprie. La priorità delle fonti nel calcolo della quota resta quella mostrata nel pannello (pesi e accordo).</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <button type="button" data-qnh-bool="model" role="switch" class="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 transition"><span class="sg-switch"></span><span class="text-sm text-slate-100">Modelli Open-Meteo (griglia)</span></button>
+                            <button type="button" data-qnh-bool="metar" role="switch" class="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 transition"><span class="sg-switch"></span><span class="text-sm text-slate-100">METAR della zona</span></button>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400 mb-1">Modelli (anche più di uno: si usa quello con l'errore stimato minore)</div>
+                            <div id="sgQnhModels" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div id="sgQnhRows" class="space-y-2"></div>
+                        <div id="sgQnhEstimate" class="text-[11px] font-mono text-amber-300"></div>
+                    </div>
                     <div id="sgSnapPanelsBox" class="pt-4 border-t border-slate-700 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-sm font-semibold text-slate-200">Pannelli inclusi nel prossimo snapshot</h4>
@@ -3202,8 +3219,9 @@ function renderPassesTable(passes) {
                             durationButtons: Array.from(document.querySelectorAll('[data-alt-dur]')) },
                 // mappe QNH salvate negli snapshot validi (servono offline)
                 snapshotGrids: () => (window.SkySnapshot ? SkySnapshot.list() : [])
-                    .filter(sn => sn.sections && sn.sections.sectionAltimetro && sn.sections.sectionAltimetro.grid)
-                    .map(sn => ({ grid: sn.sections.sectionAltimetro.grid, label: SkySnapshot.labelFor(sn) })),
+                                        .filter(sn => sn.sections && sn.sections.sectionAltimetro && sn.sections.sectionAltimetro.grid)
+                    .flatMap(sn => { const a = sn.sections.sectionAltimetro; return [a.grid].concat(a.extraGrids || [])
+                        .map(g => ({ grid: g, label: SkySnapshot.labelFor(sn) + (g.modelLabel ? ' · ' + g.modelLabel : '') })); }),
                 fallbackPosition: () => currentLat !== null ? { lat: currentLat, lon: currentLon } : null
             });
         }
@@ -3228,8 +3246,9 @@ function renderPassesTable(passes) {
                 onConfigChange: cfg => { if (trkPanel) trkPanel.setLiveConfig(cfg); },
                 flightForced: () => !!(trkPanel && trkPanel.flightProfile),
                 snapshotGrids: () => (window.SkySnapshot ? SkySnapshot.list() : [])
-                    .filter(sn => sn.sections && sn.sections.sectionAltimetro && sn.sections.sectionAltimetro.grid)
-                    .map(sn => ({ grid: sn.sections.sectionAltimetro.grid, label: SkySnapshot.labelFor(sn) })),
+                                        .filter(sn => sn.sections && sn.sections.sectionAltimetro && sn.sections.sectionAltimetro.grid)
+                    .flatMap(sn => { const a = sn.sections.sectionAltimetro; return [a.grid].concat(a.extraGrids || [])
+                        .map(g => ({ grid: g, label: SkySnapshot.labelFor(sn) + (g.modelLabel ? ' · ' + g.modelLabel : '') })); }),
             }) : null;
             trkPanel = SkyTracker.createPanel({
                 plugin: trackerPlugin(),
@@ -3690,6 +3709,74 @@ function renderPassesTable(passes) {
             if (b) b.disabled = on;
         }
 
+        // ---- Impostazioni della mappa QNH (predefinite, salvate sul dispositivo) ----
+        const QNH_SETTINGS_KEY = 'skyguardian.qnhsettings.v1';
+        const QNH_ROWS = [
+            ['radiusKm', 'Raggio', v => v + ' km'], ['n', 'Griglia', v => v + '×' + v], ['hoursAhead', 'Previsione', v => v + ' h'],
+            ['pastH', 'Storico', v => v ? '−' + v + ' h' : 'no'], ['stepH', 'Passo', v => v + ' h'],
+            ['autoRefreshH', 'Aggiorna da online ogni', v => v ? v + ' h' : 'mai']
+        ];
+        function loadQnhSettings() {
+            let raw = null;
+            try { raw = JSON.parse(localStorage.getItem(QNH_SETTINGS_KEY) || 'null'); } catch (e) { raw = null; }
+            return SkyAltimeter.qnhSettings(raw);
+        }
+        function saveQnhSettings(st) { try { localStorage.setItem(QNH_SETTINGS_KEY, JSON.stringify(st)); } catch (e) { /* spazio esaurito */ } }
+        function renderQnhSettings() {
+            const box = document.getElementById('sgQnhBox');
+            if (!box || !window.SkyAltimeter) return;
+            const st = loadQnhSettings(), A = SkyAltimeter;
+            box.querySelectorAll('[data-qnh-bool]').forEach(b => {
+                const on = !!st[b.dataset.qnhBool];
+                b.setAttribute('aria-checked', String(on));
+                b.querySelector('.sg-switch').classList.toggle('is-on', on);
+            });
+            const chip = (on, attrs, text) => `<button type="button" ${attrs} class="text-[11px] px-2.5 py-1 rounded-lg border transition ${on ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">${text}</button>`;
+            document.getElementById('sgQnhModels').innerHTML = Object.keys(A.QNH_MODELS).map(m => chip(st.models.includes(m), `data-qnh-model="${m}"`, A.QNH_MODELS[m])).join('');
+            document.getElementById('sgQnhRows').innerHTML = QNH_ROWS.map(([k, label, f]) =>
+                `<div><div class="text-[11px] text-slate-400 mb-1">${label}</div><div class="flex flex-wrap gap-1.5">${A.QNH_CHOICES[k].map(v => chip(st[k] === v, `data-qnh-key="${k}" data-qnh-val="${v}"`, f(v))).join('')}</div></div>`).join('');
+            const e = A.qnhEstimate(st);
+            document.getElementById('sgQnhEstimate').textContent = (!st.model && !st.metar)
+                ? '⚠️ Nessuna fonte attiva: la mappa QNH non verrà salvata.'
+                : `≈ ${e.requests} richieste · ${st.model ? e.points + ' punti ogni ' + e.stepKm.toFixed(0) + ' km × ' + e.steps + ' istanti × ' + e.models + ' modelli ≈ ' + (e.kb < 1000 ? e.kb.toFixed(0) + ' kB' : (e.kb / 1024).toFixed(1) + ' MB') : 'solo METAR'}`;
+        }
+        function initQnhSettings() {
+            const box = document.getElementById('sgQnhBox');
+            if (!box || !window.SkyAltimeter) return;
+            box.addEventListener('click', ev => {
+                const st = loadQnhSettings();
+                const bo = ev.target.closest('[data-qnh-bool]'), mo = ev.target.closest('[data-qnh-model]'), ko = ev.target.closest('[data-qnh-key]');
+                if (ev.target.closest('#sgQnhReset')) { saveQnhSettings(SkyAltimeter.qnhSettings(null)); }
+                else if (bo) { st[bo.dataset.qnhBool] = !st[bo.dataset.qnhBool]; saveQnhSettings(st); }
+                else if (mo) {
+                    const m = mo.dataset.qnhModel, i = st.models.indexOf(m);
+                    if (i >= 0 && st.models.length > 1) st.models.splice(i, 1); else if (i < 0) st.models.push(m);
+                    saveQnhSettings(st);
+                } else if (ko) { st[ko.dataset.qnhKey] = +ko.dataset.qnhVal; saveQnhSettings(st); }
+                else return;
+                renderQnhSettings();
+            });
+            renderQnhSettings();
+        }
+        // Aggiornamento automatico: con la rete, ri-scarica la mappa QNH degli snapshot più vecchia di N ore
+        let qnhRefreshBusy = false;
+        async function refreshOldQnhGrids() {
+            if (qnhRefreshBusy || navigator.onLine === false || !window.SkySnapshot || !window.SkyAltimeter) return;
+            qnhRefreshBusy = true;
+            try {
+                for (const sn of SkySnapshot.list()) {
+                    const a = sn.sections && sn.sections.sectionAltimetro;
+                    if (!a || !a.grid || !a.settings) continue;
+                    const hrs = SkyAltimeter.qnhSettings(a.settings).autoRefreshH;
+                    if (!hrs || Date.now() - a.grid.fetchedAt < hrs * 3600000) continue;
+                    try {
+                        const fresh = await SkyAltimeter.fetchQnhGrid(sn.lat, sn.lon, altimeterPlugin(), a.settings);
+                        if (fresh.grid) SkySnapshot.updateSection(sn.id, 'sectionAltimetro', fresh);
+                    } catch (e) { /* riprova al prossimo giro */ }
+                }
+            } finally { qnhRefreshBusy = false; }
+        }
+
         async function takeSnapshot() {
             if (snapshotBusy) return;
             if (activeSnapshotId) {
@@ -3740,13 +3827,17 @@ function renderPassesTable(passes) {
                 }
 
                 if (c.sections.sectionAltimetro) {
+                    const qs = loadQnhSettings();
                     if (navigator.onLine === false) {
                         delete c.sections.sectionAltimetro;
                         notes.push('mappa QNH non scaricata (sei offline)');
+                    } else if (!qs.model && !qs.metar) {
+                        delete c.sections.sectionAltimetro;
+                        notes.push('mappa QNH disattivata nelle impostazioni');
                     } else {
-                        setSnapshotStatus('Scarico la mappa QNH della zona (100 km, 48 ore)…');
+                        setSnapshotStatus(`Scarico la mappa QNH della zona (${qs.radiusKm} km, ${qs.hoursAhead} ore)…`);
                         try {
-                            Object.assign(c.sections.sectionAltimetro, await SkyAltimeter.fetchQnhGrid(c.lat, c.lon, altimeterPlugin()));
+                            Object.assign(c.sections.sectionAltimetro, await SkyAltimeter.fetchQnhGrid(c.lat, c.lon, altimeterPlugin(), qs));
                         } catch (qnhError) {
                             delete c.sections.sectionAltimetro;
                             notes.push('mappa QNH non scaricata: ' + qnhError.message);
@@ -4163,10 +4254,12 @@ function renderPassesTable(passes) {
                     .catch(error => console.error('Pulizia archivi web snapshot orfani fallita:', error));
             }
             updateConnectionBadge();
-            window.addEventListener('online', updateConnectionBadge);
+            initQnhSettings();
+            refreshOldQnhGrids();
+            window.addEventListener('online', () => { updateConnectionBadge(); refreshOldQnhGrids(); });
             window.addEventListener('offline', updateConnectionBadge);
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') { housekeepSnapshots(); updateConnectionBadge(); startHousekeeping(); }
+                if (document.visibilityState === 'visible') { housekeepSnapshots(); updateConnectionBadge(); startHousekeeping(); refreshOldQnhGrids(); }
                 else stopHousekeeping();
             });
             window.addEventListener('pagehide', stopHousekeeping);

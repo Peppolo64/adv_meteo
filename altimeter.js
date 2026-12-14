@@ -180,7 +180,8 @@
         const outsideKm = distanceKm(lat, lon, g.lat0 + ci * g.dLat, g.lon0 + cj * g.dLon);
         const i0 = Math.min(g.n - 2, Math.floor(ci)), j0 = Math.min(g.n - 2, Math.floor(cj));
         const wi = ci - i0, wj = cj - j0;
-        const k = Math.max(0, Math.min(g.times.length - 1, (ms - t0) / 3600000));
+        const stepMs = (g.stepH || 1) * 3600000;
+        const k = Math.max(0, Math.min(g.times.length - 1, (ms - t0) / stepMs));
         const k0 = Math.min(g.times.length - 2, Math.floor(k)), wk = k - k0;
         const at = (arr, i, j) => { const s = arr[i * g.n + j]; return s[k0] * (1 - wk) + s[k0 + 1] * wk; };
         const bil = arr => (at(arr, i0, j0) * (1 - wj) + at(arr, i0, j0 + 1) * wj) * (1 - wi) + (at(arr, i0 + 1, j0) * (1 - wj) + at(arr, i0 + 1, j0 + 1) * wj) * wi;
@@ -189,7 +190,7 @@
         const elev = (e(i0, j0) * (1 - wj) + e(i0, j0 + 1) * wj) * (1 - wi) + (e(i0 + 1, j0) * (1 - wj) + e(i0 + 1, j0 + 1) * wj) * wi;
         // temperatura del modello alla quota del terreno della griglia (elev), non al livello del mare
         return { qnh: bil(g.p), temp: g.t ? bil(g.t) : null, elev, leadH, outsideKm,
-                 sigma: hypot(0.8, 0.6 * leadH / 24, outsideKm / 50), fetchedAt: g.fetchedAt };
+                 sigma: hypot(0.8, 0.6 * leadH / 24, outsideKm / 50, g.stepH > 1 ? 0.1 * g.stepH : 0), fetchedAt: g.fetchedAt, model: g.modelLabel || null };
     }
 
     // Formattazioni
@@ -248,25 +249,71 @@
         const e = d.elevation;
         return { h: e[0], slope: demSlope(e[0], e[1], e[2], e[3], e[4], DEM_STEP_M) };
     }
-    // Mappa QNH per gli snapshot: griglia 9x9 su un raggio di 100 km, previsione oraria 48 h (+ METAR della zona)
-    async function fetchQnhGrid(lat, lon, plugin) {
-        const n = 9, radiusKm = 100, stepKm = 2 * radiusKm / (n - 1);
-        const dLat = stepKm / 111.32, dLon = stepKm / (111.32 * Math.cos(lat * Math.PI / 180));
-        const lat0 = lat - radiusKm / 111.32, lon0 = lon - radiusKm / (111.32 * Math.cos(lat * Math.PI / 180));
+    // ---------- Impostazioni della mappa QNH degli snapshot ----------
+    const QNH_MODELS = {
+        best_match: 'Open-Meteo (miglior modello)', ecmwf_ifs025: 'ECMWF IFS', gfs_seamless: 'NOAA GFS',
+        icon_seamless: 'DWD ICON', meteofrance_seamless: 'Météo-France'
+    };
+    const QNH_CHOICES = { radiusKm: [25, 50, 100, 150, 200], n: [5, 7, 9, 13], hoursAhead: [12, 24, 36, 48], pastH: [0, 12, 24, 48, 72],
+                          stepH: [1, 3, 6], autoRefreshH: [0, 3, 6, 12, 24] };
+    const QNH_DEFAULTS = { model: true, metar: true, models: ['best_match'], radiusKm: 100, n: 9, hoursAhead: 48, pastH: 0, stepH: 1, autoRefreshH: 0 };
+    const QNH_CHUNK = 100;   // punti per richiesta
+    function qnhSettings(s) {
+        s = s || {};
+        const pick = (k) => { const v = +s[k]; return QNH_CHOICES[k].includes(v) ? v : QNH_DEFAULTS[k]; };
+        const models = (Array.isArray(s.models) ? s.models : QNH_DEFAULTS.models).filter((m, i, a) => QNH_MODELS[m] && a.indexOf(m) === i);
+        return { model: s.model === undefined ? true : !!s.model, metar: s.metar === undefined ? true : !!s.metar,
+                 models: models.length ? models : QNH_DEFAULTS.models.slice(),
+                 radiusKm: pick('radiusKm'), n: pick('n'), hoursAhead: pick('hoursAhead'), pastH: pick('pastH'), stepH: pick('stepH'), autoRefreshH: pick('autoRefreshH') };
+    }
+    // Quante richieste, quanti punti e quanti kB occupa lo snapshot con queste impostazioni
+    function qnhEstimate(s) {
+        s = qnhSettings(s);
+        const points = s.n * s.n, steps = Math.floor((s.hoursAhead + s.pastH + 1) / s.stepH) + 1;
+        const models = s.model ? s.models.length : 0;
+        const requests = models * Math.ceil(points / QNH_CHUNK) + (s.metar ? 1 : 0);
+        const kb = Math.round(models * points * steps * 2 * 5.5 / 1024 * 10) / 10;   // pressione e temperatura, ~5,5 caratteri a valore
+        return { points, steps, models, requests, kb, stepKm: 2 * s.radiusKm / (s.n - 1) };
+    }
+    // Mappa QNH per gli snapshot (griglia n×n sul raggio scelto, orario, uno o più modelli) + METAR della zona
+    async function fetchQnhGrid(lat, lon, plugin, settings) {
+        const S = qnhSettings(settings), n = S.n, radiusKm = S.radiusKm, stepKm = 2 * radiusKm / (n - 1);
+        const cosLat = Math.cos(lat * Math.PI / 180);
+        const dLat = stepKm / 111.32, dLon = stepKm / (111.32 * cosLat);
+        const lat0 = lat - radiusKm / 111.32, lon0 = lon - radiusKm / (111.32 * cosLat);
         const lats = [], lons = [];
         for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { lats.push((lat0 + i * dLat).toFixed(3)); lons.push((lon0 + j * dLon).toFixed(3)); }
-        const d = await fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lats.join(',')}&longitude=${lons.join(',')}&hourly=pressure_msl,temperature_2m&forecast_days=3&timeformat=unixtime`, 20000);
-        const arr = Array.isArray(d) ? d : [d];
-        const now = Date.now();
-        const times = arr[0].hourly.time.map(x => x * 1000);
-        const from = Math.max(0, times.findIndex(x => x >= now - 3600000)), to = Math.min(times.length, from + 50);
-        const grid = { fetchedAt: now, lat0, lon0, dLat, dLon, n, radiusKm, times: times.slice(from, to),
-            p: arr.map(a => a.hourly.pressure_msl.slice(from, to).map(x => Math.round(x * 10) / 10)),
-            t: arr.map(a => a.hourly.temperature_2m.slice(from, to).map(x => Math.round(x * 10) / 10)),
-            elev: arr.map(a => a.elevation) };
-        let metars = [];
-        try { metars = await fetchMetars(lat, lon, plugin, 1.0); } catch (e) { /* facoltativo */ }
-        return { grid, metars };
+        const out = { settings: S, metars: [] };
+        if (S.model) {
+            const grids = [];
+            for (const model of S.models) {
+                const arr = [];
+                for (let k = 0; k < lats.length; k += QNH_CHUNK) {
+                    const q = `latitude=${lats.slice(k, k + QNH_CHUNK).join(',')}&longitude=${lons.slice(k, k + QNH_CHUNK).join(',')}&hourly=pressure_msl,temperature_2m`
+                        + `&forecast_days=${Math.min(16, Math.ceil((S.hoursAhead + 1) / 24) + 1)}${S.pastH ? '&past_days=' + Math.ceil(S.pastH / 24) : ''}`
+                        + `${model === 'best_match' ? '' : '&models=' + model}&timeformat=unixtime`;
+                    const d = await fetchJson('https://api.open-meteo.com/v1/forecast?' + q, 25000);
+                    (Array.isArray(d) ? d : [d]).forEach(x => arr.push(x));
+                }
+                const now = Date.now();
+                const all = arr[0].hourly.time.map(x => x * 1000);
+                const lo = now - (S.pastH + 1) * 3600000, hi = now + S.hoursAhead * 3600000;
+                const first = Math.max(0, all.findIndex(x => x >= lo));
+                const idx = [];
+                for (let i = first; i < all.length && all[i] <= hi; i += S.stepH) idx.push(i);
+                if (idx.length < 2) throw new Error('previsione non disponibile per il modello ' + QNH_MODELS[model]);
+                const pick = a => idx.map(i => a[i] === null || a[i] === undefined ? NaN : Math.round(a[i] * 10) / 10);
+                const valid = arr.every(a => pick(a.hourly.pressure_msl).every(Number.isFinite) && pick(a.hourly.temperature_2m).every(Number.isFinite));
+                if (!valid) { if (grids.length || S.models.length > 1) continue; throw new Error('dati di pressione incompleti'); }
+                grids.push({ model, modelLabel: QNH_MODELS[model], fetchedAt: now, lat0, lon0, dLat, dLon, n, radiusKm, stepH: S.stepH, times: idx.map(i => all[i]),
+                    p: arr.map(a => pick(a.hourly.pressure_msl)), t: arr.map(a => pick(a.hourly.temperature_2m)), elev: arr.map(a => a.elevation) });
+            }
+            if (!grids.length) throw new Error('nessun modello ha restituito dati completi');
+            out.grid = grids[0];
+            if (grids.length > 1) out.extraGrids = grids.slice(1);
+        }
+        if (S.metar) { try { out.metars = await fetchMetars(lat, lon, plugin, Math.min(3, radiusKm / 111)); } catch (e) { /* facoltativo */ } }
+        return out;
     }
 
     // =====================================================================
@@ -587,7 +634,7 @@
         return { abort, get running() { return state.running; }, get last() { return state.last; }, refreshCaps: renderCaps };
     }
 
-    const api = { calc, createPanel, fetchQnhGrid, fetchMetars, fetchModel, fetchDem };
+    const api = { calc, createPanel, fetchQnhGrid, qnhSettings, qnhEstimate, QNH_MODELS, QNH_CHOICES, QNH_DEFAULTS, fetchMetars, fetchModel, fetchDem };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.SkyAltimeter = api;
 })(typeof window !== 'undefined' ? window : globalThis);
